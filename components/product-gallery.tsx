@@ -1,33 +1,48 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { X, ZoomIn } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X, ZoomIn } from 'lucide-react'
 import { ProductVisual } from '@/components/product-visual'
 import type { Product } from '@/lib/content'
+import { focusTrapTarget, galleryImageCount, galleryKeyboardAction, nextGalleryIndex } from '@/lib/gallery'
 
 export function ProductGallery({ color, number, name, images = [] }: { color: string; number: number; name: string; images?: Product['images'] }) {
   const [selected, setSelected] = useState(0)
   const [zoomed, setZoomed] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const imageCount = galleryImageCount(images)
+  const move = (direction: number) => setSelected((current) => nextGalleryIndex(current, direction, imageCount))
   useEffect(() => {
     if (!zoomed) return
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setZoomed(false) }
-    document.addEventListener('keydown', closeOnEscape)
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : triggerRef.current
+    const priorOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (event: KeyboardEvent) => {
+      const action = galleryKeyboardAction(event.key)
+      if (action === 'close') { event.preventDefault(); setZoomed(false) }
+      if (action === 'previous') { event.preventDefault(); move(-1) }
+      if (action === 'next') { event.preventDefault(); move(1) }
+      if (event.key === 'Tab') {
+        const focusable = Array.from(document.querySelectorAll<HTMLElement>('.gallery-lightbox button:not([disabled])'))
+        const currentIndex = focusable.indexOf(document.activeElement as HTMLElement)
+        const targetIndex = focusTrapTarget(currentIndex, event.shiftKey, focusable.length)
+        if (targetIndex !== null) { event.preventDefault(); focusable[targetIndex]?.focus() }
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
     closeRef.current?.focus()
-    return () => { document.removeEventListener('keydown', closeOnEscape); previousFocus?.focus() }
-  }, [zoomed])
-  const views = [0, 1, 2]
-  const viewNumber = ((number + selected - 1) % 4) + 1
+    return () => { document.removeEventListener('keydown', onKeyDown); document.body.style.overflow = priorOverflow; previousFocus?.focus() }
+  }, [zoomed, imageCount])
+  const visual = (view: number, variant: 'main' | 'thumbnail') => <ProductVisual color={color} number={((number + view - 1) % 4) + 1} variant={variant} label={`${name}, approved product image unavailable`} asset={images[view]} />
   return <div className="detail-visual-column">
     <button ref={triggerRef} className="gallery-main" type="button" onClick={() => setZoomed(true)} aria-label={`Zoom product image: ${name}`}>
-      {images[selected] ? <img className="product-photo" src={images[selected].src} alt={images[selected].alt || `${name} product image`} /> : <ProductVisual color={color} number={viewNumber} variant="main" label={`${name}, illustrative product view ${selected + 1}`} />}<span className="gallery-zoom"><ZoomIn aria-hidden="true" /> Zoom image</span>
+      {visual(selected, 'main')}<span className="gallery-zoom"><ZoomIn aria-hidden="true" /> Zoom image</span>
     </button>
-    <div className="product-thumbnails" role="group" aria-label={`${name} image views`}>
-      {views.map((view) => <button type="button" className={view === selected ? 'thumbnail-selected' : ''} key={view} onClick={() => setSelected(view)} aria-label={`Show ${name} image view ${view + 1}`} aria-pressed={selected === view}>{images[view] ? <img className="product-photo" src={images[view].src} alt="" /> : <ProductVisual color={color} number={((number + view - 1) % 4) + 1} variant="thumbnail" label="" />}</button>)}
-    </div>
-    <p className="asset-note">Illustrative artwork only · approved product photography will replace these image slots</p>
-    {zoomed && <div className="gallery-lightbox" role="dialog" aria-modal="true" aria-label={`${name} image zoom`} onClick={() => setZoomed(false)} onKeyDown={(event) => { if (event.key === 'Escape') setZoomed(false) }}><button ref={closeRef} type="button" onClick={() => setZoomed(false)} aria-label="Close image zoom"><X /></button><div onClick={(event) => event.stopPropagation()}>{images[selected] ? <img className="product-photo" src={images[selected].src} alt={images[selected].alt || `${name} product image`} /> : <ProductVisual color={color} number={viewNumber} variant="main" label={`${name}, enlarged illustrative product view`} />}</div></div>}
+    {images.length > 1 && <div className="product-thumbnails" role="group" aria-label={`${name} image views`}>
+      {images.map((image, view) => <button type="button" className={view === selected ? 'thumbnail-selected' : ''} key={`${image.src}-${view}`} onClick={() => setSelected(view)} aria-label={`Show ${name} image ${view + 1}: ${image.alt}`} aria-pressed={selected === view}>{visual(view, 'thumbnail')}</button>)}
+    </div>}
+    {!images.length && <p className="asset-note">Approved product photography has not been supplied yet.</p>}
+    {zoomed && <div className="gallery-lightbox" role="dialog" aria-modal="true" aria-label={`${name} image viewer`} onMouseDown={(event) => { if (event.target === event.currentTarget) setZoomed(false) }}><button ref={closeRef} type="button" onClick={() => setZoomed(false)} aria-label="Close image viewer"><X aria-hidden="true" /></button>{imageCount > 1 && <button type="button" className="gallery-previous" onClick={() => move(-1)} aria-label="Previous image"><ChevronLeft aria-hidden="true" /></button>}<div className="gallery-lightbox-image">{visual(selected, 'main')}</div>{imageCount > 1 && <button type="button" className="gallery-next" onClick={() => move(1)} aria-label="Next image"><ChevronRight aria-hidden="true" /></button>}</div>}
   </div>
 }
