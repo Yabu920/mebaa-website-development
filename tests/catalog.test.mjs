@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { articles, companyProfile, products } from '../lib/content.ts'
-import { addInquiryProduct, readInquiryBasket, validateInquiryItems, writeInquiryBasket } from '../lib/inquiry-basket.ts'
+import { addInquiryProduct, handleInquiryStorageEvent, readInquiryBasket, validateInquiryItems, writeInquiryBasket } from '../lib/inquiry-basket.ts'
+import { isApprovedMedia, mediaForFailureLevel, suppliedMediaReferences } from '../lib/media.ts'
 import { PRODUCT_CATEGORIES, categoryForQuery, categoryHref, categoryMatches } from '../lib/categories.ts'
 import { validateBuyer, requiredBuyerFields } from '../lib/rfq.ts'
 import { focusTrapTarget, galleryImageCount, galleryKeyboardAction, nextGalleryIndex } from '../lib/gallery.ts'
@@ -39,6 +40,44 @@ test('product model carries validated extensible fields without unsupported clai
   assert.deepEqual(companyProfile, {})
 })
 
+test('media approval requires a documented source, license, owner or credit, alt text, dimensions, focal point, and explicit approval', () => {
+  const approved = {
+    src: '/images/ethiopian-spices.webp', source: 'Company-owned media library', license: 'Company-owned original photograph', ownershipOrCredit: 'MEBAA', storageLocation: 'local',
+    approvalStatus: 'approved', alt: 'A ceramic bowl of Ethiopian spice blend on a wooden table', width: 1600, height: 1200, focalPoint: { x: 52, y: 48 },
+  }
+  assert.equal(isApprovedMedia(approved), true)
+  for (const invalid of [
+    { ...approved, approvalStatus: 'pending' },
+    { ...approved, source: '' },
+    { ...approved, license: '' },
+    { ...approved, ownershipOrCredit: '' },
+    { ...approved, alt: '' },
+    { ...approved, width: 0 },
+    { ...approved, focalPoint: { x: 101, y: 50 } },
+  ]) assert.equal(isApprovedMedia(invalid), false)
+  assert.equal(isApprovedMedia({ ...approved, src: 'https://cdn.company.example/image.webp', storageLocation: 'company-controlled' }), true)
+  assert.equal(isApprovedMedia({ ...approved, src: 'https://third-party.example/image.webp', storageLocation: 'local' }), false)
+  const fallback = { ...approved, src: '/images/ethiopian-spices-fallback.webp' }
+  const asset = { ...approved, fallback }
+  assert.equal(mediaForFailureLevel(asset, 0), asset)
+  assert.equal(mediaForFailureLevel(asset, 1), fallback)
+  assert.equal(mediaForFailureLevel(asset, 2), undefined)
+  assert.equal(mediaForFailureLevel({ ...asset, fallback: { ...fallback, approvalStatus: 'pending' } }, 1), undefined)
+})
+
+test('unlicensed supplied references remain documented but unpublished', () => {
+  assert.equal(suppliedMediaReferences.length, 11)
+  assert.ok(suppliedMediaReferences.every((image) => image.approvalStatus === 'pending' && image.rights.includes('unverified') && image.width > 0 && image.height > 0 && image.alt && image.source && image.ownershipOrCredit))
+})
+
+test('draft products cannot enter public inquiry selection', () => {
+  const draft = products.find(({ slug }) => slug === 'berbere')
+  const previousStatus = draft.status
+  draft.status = 'draft'
+  assert.deepEqual(validateInquiryItems([{ slug: 'berbere', quantity: 1, unit: 'kg', packaging: 'To be discussed' }]), [])
+  draft.status = previousStatus
+})
+
 test('category identifiers and generated links match the catalog query contract', () => {
   assert.equal(categoryForQuery('Spice blends'), 'spice-blends')
   assert.equal(categoryForQuery('Flours & pulses'), 'flours-pulses')
@@ -60,10 +99,15 @@ test('inquiry basket validates slugs, quantities, units, packaging, and duplicat
     { slug: 'unknown', quantity: 1, unit: 'kg', packaging: 'To be discussed' },
     { slug: 'mitmita', quantity: 0, unit: 'kg', packaging: 'Bulk packaging' },
     { slug: 'shiro', quantity: 1.5, unit: 'kg', packaging: 'Bulk packaging' },
+    { slug: 'bula', quantity: 0.25, unit: 'lb', packaging: 'To be discussed' },
     { slug: 'bula', quantity: 1, unit: 'gallon', packaging: 'Bulk packaging' },
     { slug: 'besso', quantity: 1, unit: 'kg', packaging: 'Unlisted packaging' },
   ])
-  assert.deepEqual(accepted, [{ slug: 'berbere', quantity: 3, unit: 'kg', packaging: 'Bulk packaging' }])
+  assert.deepEqual(accepted, [
+    { slug: 'berbere', quantity: 3, unit: 'kg', packaging: 'Bulk packaging' },
+    { slug: 'shiro', quantity: 1.5, unit: 'kg', packaging: 'Bulk packaging' },
+    { slug: 'bula', quantity: 0.25, unit: 'lb', packaging: 'To be discussed' },
+  ])
   assert.ok(berbere.supportedUnits.includes('kg'))
 })
 
@@ -81,6 +125,13 @@ test('basket adds unique entries and recovers when localStorage read/write throw
   assert.deepEqual(readInquiryBasket(), [{ slug: 'berbere', quantity: 4, unit: 'kg', packaging: 'To be discussed' }])
   writeInquiryBasket([{ slug: 'mitmita', quantity: 2, unit: 'lb', packaging: 'Retail packaging' }])
   assert.deepEqual(readInquiryBasket(), [{ slug: 'mitmita', quantity: 2, unit: 'lb', packaging: 'Retail packaging' }])
+  const writeFailure = mockBrowser({ failWrite: true })
+  writeFailure.values.set('mebaa-inquiry-basket-v1', JSON.stringify([{ slug: 'berbere', quantity: 1, unit: 'kg', packaging: 'To be discussed' }]))
+  writeInquiryBasket([{ slug: 'mitmita', quantity: 2, unit: 'lb', packaging: 'Retail packaging' }])
+  assert.deepEqual(readInquiryBasket(), [{ slug: 'mitmita', quantity: 2, unit: 'lb', packaging: 'Retail packaging' }])
+  writeFailure.values.clear()
+  handleInquiryStorageEvent({ key: null, newValue: null })
+  assert.deepEqual(readInquiryBasket(), [])
   delete globalThis.window
 })
 
@@ -90,6 +141,8 @@ test('RFQ validates required fields and formats without retaining personal detai
   for (const field of requiredBuyerFields) assert.ok(errors[field])
   assert.match(errors.email, /valid/)
   assert.match(errors.phone, /valid/)
+  const digitsMissing = validateBuyer({ ...buyer, name: 'Buyer', email: 'buyer@example.com', phone: '+()---', businessType: 'Importer', destination: 'Canada' })
+  assert.match(digitsMissing.phone, /valid/)
   const valid = { ...buyer, name: 'Buyer', email: 'buyer@example.com', phone: '+1 202 555 0100', businessType: 'Importer', destination: 'Canada' }
   assert.deepEqual(validateBuyer(valid), {})
   const { values } = mockBrowser()
@@ -112,7 +165,8 @@ test('gallery navigation follows the supplied image count and wraps with arrow k
   assert.equal(focusTrapTarget(0, true, 3), 2)
   assert.equal(focusTrapTarget(2, false, 3), 0)
   assert.equal(focusTrapTarget(0, false, 1), 0)
-  assert.equal(focusTrapTarget(-1, false, 1), null)
+  assert.equal(focusTrapTarget(-1, false, 1), 0)
+  assert.equal(focusTrapTarget(-1, true, 3), 2)
 })
 
 test('journal routes have unique slugs and consolidated readable sections', () => {

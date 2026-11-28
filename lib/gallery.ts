@@ -16,7 +16,7 @@ export function galleryKeyboardAction(key: string) {
 
 export function focusTrapTarget(currentIndex: number, shiftKey: boolean, focusableCount: number) {
   if (focusableCount < 1) return null
-  if (shiftKey && currentIndex === 0) return focusableCount - 1
-  if (!shiftKey && currentIndex === focusableCount - 1) return 0
+  if (shiftKey && (currentIndex <= 0 || currentIndex >= focusableCount)) return focusableCount - 1
+  if (!shiftKey && (currentIndex < 0 || currentIndex >= focusableCount - 1)) return 0
   return null
 }

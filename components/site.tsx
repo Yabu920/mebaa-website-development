@@ -4,11 +4,11 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { readInquiryBasket } from '@/lib/inquiry-basket'
+import { handleInquiryStorageEvent, readInquiryBasket } from '@/lib/inquiry-basket'
 import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronDown, Globe2, Image as ImageIcon, Leaf, Menu, Mountain, Search, ShoppingBag, X } from 'lucide-react'
-import { companyProfile, products } from '@/lib/content'
+import { companyProfile, publishedProducts } from '@/lib/content'
 import { categoryHref } from '@/lib/categories'
-import { mediaAssets, isApprovedMedia, type MediaAsset } from '@/lib/media'
+import { mediaAssets, isApprovedMedia, mediaForFailureLevel, type MediaAsset } from '@/lib/media'
 import Image from 'next/image'
 
 const qualityLinks = [
@@ -25,11 +25,11 @@ function isActive(pathname: string, href: string) {
 
 export function BrandMark({ compact = false, className = '' }: { compact?: boolean; className?: string }) {
   const [logoFailureLevel, setLogoFailureLevel] = useState(0)
-  const logoAsset = logoFailureLevel === 0 ? mediaAssets.branding : logoFailureLevel === 1 ? mediaAssets.branding?.fallback : undefined
+  const logoAsset = mediaForFailureLevel(mediaAssets.branding, logoFailureLevel)
   return (
     <Link href="/" className={`brand ${compact ? 'brand-compact' : ''} ${className}`} aria-label="MEBAA home">
       {isApprovedMedia(logoAsset) ? <Image className="brand-logo-image" src={logoAsset.src} alt="MEBAA General Trading PLC" width={logoAsset.width} height={logoAsset.height} onError={() => setLogoFailureLevel((level) => Math.min(level + 1, 2))} /> : <span className="brand-leaves" aria-hidden="true"><i /><i /><i /></span>}
-      <span className="brand-copy"><strong>MEBAA</strong><small>GENERAL TRADING PLC</small></span>
+      {!(isApprovedMedia(logoAsset) && logoAsset.includesWordmark) && <span className="brand-copy"><strong>MEBAA</strong><small>GENERAL TRADING PLC</small></span>}
       {!compact && <span className="brand-divider" aria-hidden="true" />}
       {!compact && <span className="brand-tagline">ETHIOPIAN<br />FOODS &amp; SPICES<br />EXPORTER</span>}
     </Link>
@@ -49,7 +49,7 @@ function ProductMenu({ pathname, mobile = false, openMenu, setOpenMenu }: Dropdo
       <div className="mega-menu product-mega">
         <div className="mega-heading"><span>THE COLLECTION</span><Link href="/products" onClick={() => setOpenMenu(null)}>Browse all products <ArrowUpRight /></Link></div>
         <div className="mega-product-grid">
-          {products.map((product) => <Link href={`/products/${product.slug}`} key={product.slug} onClick={() => setOpenMenu(null)}><span className="mega-product-dot" style={{ backgroundColor: product.color }} /><span><b>{product.name}</b><small>{product.category}</small></span><ArrowRight /></Link>)}
+          {publishedProducts.map((product) => <Link href={`/products/${product.slug}`} key={product.slug} onClick={() => setOpenMenu(null)}><span className="mega-product-dot" style={{ backgroundColor: product.color }} /><span><b>{product.name}</b><small>{product.category}</small></span><ArrowRight /></Link>)}
         </div>
       </div>
     </details>
@@ -75,6 +75,7 @@ export function Header() {
   const router = useRouter()
   const headerRef = useRef<HTMLElement>(null)
   const searchTriggerRef = useRef<HTMLButtonElement>(null)
+  const mobileMenuTriggerRef = useRef<HTMLElement>(null)
   const searchPanelRef = useRef<HTMLDivElement>(null)
   const [activeResult, setActiveResult] = useState(0)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
@@ -91,37 +92,43 @@ export function Header() {
     }
     const keydown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setOpenMenu(null); setMobileOpen(false)
-        if (searchPanelRef.current) { setSearchOpen(false); searchTriggerRef.current?.focus() }
+        const hadMobileMenu = mobileOpen
+        const hadSearch = searchOpen
+        setOpenMenu(null)
+        setMobileOpen(false)
+        setSearchOpen(false)
+        if (hadSearch) searchTriggerRef.current?.focus()
+        else if (hadMobileMenu) mobileMenuTriggerRef.current?.focus()
       }
     }
     const syncCount = () => setInquiryCount(readInquiryBasket().length)
+    const syncExternalStorage = (event: StorageEvent) => { handleInquiryStorageEvent(event); syncCount() }
     document.addEventListener('pointerdown', dismiss)
     document.addEventListener('keydown', keydown)
     window.addEventListener('mebaa-basket-change', syncCount)
-    window.addEventListener('storage', syncCount)
+    window.addEventListener('storage', syncExternalStorage)
     syncCount()
-    return () => { document.removeEventListener('pointerdown', dismiss); document.removeEventListener('keydown', keydown); window.removeEventListener('mebaa-basket-change', syncCount); window.removeEventListener('storage', syncCount) }
-  }, [])
-  const results = query.trim() ? products.filter((product) => `${product.name} ${product.category} ${product.descriptor}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5) : []
+    return () => { document.removeEventListener('pointerdown', dismiss); document.removeEventListener('keydown', keydown); window.removeEventListener('mebaa-basket-change', syncCount); window.removeEventListener('storage', syncExternalStorage) }
+  }, [mobileOpen, searchOpen])
+  const results = query.trim() ? publishedProducts.filter((product) => `${product.name} ${product.category} ${product.descriptor}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5) : []
   const closeNavigation = () => { setMobileOpen(false); setOpenMenu(null) }
   return (
     <header className="site-header" ref={headerRef}>
       <BrandMark />
       <nav className="desktop-nav" aria-label="Main navigation">
         <Link href="/" className={isActive(pathname, '/') ? 'nav-active' : undefined} aria-current={isActive(pathname, '/') ? 'page' : undefined}>Home</Link>
-        <ProductMenu pathname={pathname} openMenu={openMenu} setOpenMenu={setOpenMenu} />
+        <ProductMenu pathname={pathname} openMenu={openMenu} setOpenMenu={(menu) => { setOpenMenu(menu); if (menu) setSearchOpen(false) }} />
         <Link href="/our-origins" className={isActive(pathname, '/our-origins') ? 'nav-active' : undefined} aria-current={isActive(pathname, '/our-origins') ? 'page' : undefined}>Our Origins</Link>
-        <QualityMenu pathname={pathname} openMenu={openMenu} setOpenMenu={setOpenMenu} />
+        <QualityMenu pathname={pathname} openMenu={openMenu} setOpenMenu={(menu) => { setOpenMenu(menu); if (menu) setSearchOpen(false) }} />
         <Link href="/about" className={isActive(pathname, '/about') ? 'nav-active' : undefined} aria-current={isActive(pathname, '/about') ? 'page' : undefined}>About Us</Link>
         <Link href="/journal" className={isActive(pathname, '/journal') ? 'nav-active' : undefined} aria-current={isActive(pathname, '/journal') ? 'page' : undefined}>Journal</Link>
         <Link href="/contact" className={isActive(pathname, '/contact') ? 'nav-active' : undefined} aria-current={isActive(pathname, '/contact') ? 'page' : undefined}>Contact</Link>
       </nav>
-      <div className="header-actions"><button ref={searchTriggerRef} type="button" className="icon-link" aria-label="Search products" aria-expanded={searchOpen} aria-controls="header-product-search" onClick={() => { setSearchOpen(!searchOpen); setQuery(''); setActiveResult(0) }}><Search /></button><Link href="/request-quote" className="icon-link inquiry-basket-link" aria-label={`Product inquiry basket, ${inquiryCount} items`}><ShoppingBag />{inquiryCount > 0 && <span className="inquiry-count">{inquiryCount}</span>}</Link><Link href="/request-quote" className="button button-rust header-quote">Request a Quote <ArrowRight /></Link></div>
-      <details className="mobile-menu" open={mobileOpen}><summary aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={mobileOpen} onClick={(event) => { event.preventDefault(); setMobileOpen(!mobileOpen); setOpenMenu(null) }}><Menu className="menu-open-icon" /><X className="menu-close-icon" /></summary><nav aria-label="Mobile navigation" onClick={(event) => { if ((event.target as HTMLElement).closest('a')) closeNavigation() }}>
-        <Link href="/" className={isActive(pathname, '/') ? 'mobile-active' : undefined}>Home</Link><ProductMenu pathname={pathname} mobile openMenu={openMenu} setOpenMenu={setOpenMenu} /><Link href="/our-origins" className={isActive(pathname, '/our-origins') ? 'mobile-active' : undefined}>Our Origins</Link><QualityMenu pathname={pathname} mobile openMenu={openMenu} setOpenMenu={setOpenMenu} /><Link href="/about" className={isActive(pathname, '/about') ? 'mobile-active' : undefined}>About Us</Link><Link href="/journal" className={isActive(pathname, '/journal') ? 'mobile-active' : undefined}>Journal</Link><Link href="/contact" className={isActive(pathname, '/contact') ? 'mobile-active' : undefined}>Contact</Link><Link href="/products" onClick={closeNavigation}>Search products</Link><Link href="/request-quote" className="button button-rust">Request a Quote ({inquiryCount}) <ArrowRight /></Link>
+      <div className="header-actions"><button ref={searchTriggerRef} type="button" className="icon-link" aria-label="Search products" aria-expanded={searchOpen} aria-controls="header-product-search" onClick={() => { const nextOpen = !searchOpen; setSearchOpen(nextOpen); if (nextOpen) { setMobileOpen(false); setOpenMenu(null) } setQuery(''); setActiveResult(0) }}><Search /></button><Link href="/request-quote" className="icon-link inquiry-basket-link" aria-label={`Product inquiry basket, ${inquiryCount} items`}><ShoppingBag />{inquiryCount > 0 && <span className="inquiry-count">{inquiryCount}</span>}</Link><Link href="/request-quote" className="button button-rust header-quote">Request a Quote <ArrowRight /></Link></div>
+      <details className="mobile-menu" open={mobileOpen}><summary ref={mobileMenuTriggerRef} aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={mobileOpen} onClick={(event) => { event.preventDefault(); setMobileOpen(!mobileOpen); setOpenMenu(null); if (!mobileOpen) setSearchOpen(false) }}><Menu className="menu-open-icon" /><X className="menu-close-icon" /></summary><nav aria-label="Mobile navigation" onClick={(event) => { if ((event.target as HTMLElement).closest('a')) closeNavigation() }}>
+        <Link href="/" className={isActive(pathname, '/') ? 'mobile-active' : undefined}>Home</Link><ProductMenu pathname={pathname} mobile openMenu={openMenu} setOpenMenu={(menu) => { setOpenMenu(menu); if (menu) setSearchOpen(false) }} /><Link href="/our-origins" className={isActive(pathname, '/our-origins') ? 'mobile-active' : undefined}>Our Origins</Link><QualityMenu pathname={pathname} mobile openMenu={openMenu} setOpenMenu={(menu) => { setOpenMenu(menu); if (menu) setSearchOpen(false) }} /><Link href="/about" className={isActive(pathname, '/about') ? 'mobile-active' : undefined}>About Us</Link><Link href="/journal" className={isActive(pathname, '/journal') ? 'mobile-active' : undefined}>Journal</Link><Link href="/contact" className={isActive(pathname, '/contact') ? 'mobile-active' : undefined}>Contact</Link><Link href="/products" onClick={closeNavigation}>Search products</Link><Link href="/request-quote" className="button button-rust">Request a Quote ({inquiryCount}) <ArrowRight /></Link>
       </nav></details>
-      {searchOpen && <div className="header-search" id="header-product-search" ref={searchPanelRef} role="search"><label htmlFor="site-product-search">Search products</label><div><Search aria-hidden="true" /><input id="site-product-search" autoFocus value={query} aria-controls="site-search-results" aria-activedescendant={results[activeResult] ? `search-result-${results[activeResult].slug}` : undefined} onChange={(event) => { setQuery(event.target.value); setActiveResult(0) }} onKeyDown={(event) => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if (event.key === 'ArrowDown' && results.length) { event.preventDefault(); setActiveResult((index) => (index + 1) % results.length) } else if (event.key === 'ArrowUp' && results.length) { event.preventDefault(); setActiveResult((index) => (index - 1 + results.length) % results.length) } else if (event.key === 'Enter') { event.preventDefault(); const product = results[activeResult]; if (product) { router.push(`/products/${product.slug}`); setSearchOpen(false); searchTriggerRef.current?.focus() } } }} placeholder="Try Berbere or spice blends" /><button type="button" aria-label="Close search" onClick={() => { setSearchOpen(false); searchTriggerRef.current?.focus() }}><X /></button></div>{query.trim() && <ul id="site-search-results" role="listbox" aria-label="Product search results">{results.length ? results.map((product, index) => <li role="presentation" key={product.slug}><Link id={`search-result-${product.slug}`} role="option" aria-selected={index === activeResult} tabIndex={-1} href={`/products/${product.slug}`} onClick={() => { setSearchOpen(false); searchTriggerRef.current?.focus() }}>{product.name}<small>{product.category} · {product.descriptor}</small></Link></li>) : <li className="search-empty">No products match “{query}”.</li>}</ul>}{query.trim() && <Link className="search-view-all" href={`/products?q=${encodeURIComponent(query.trim())}`} onClick={() => setSearchOpen(false)}>View all results <ArrowUpRight /></Link>}</div>}
+      {searchOpen && <div className="header-search" id="header-product-search" ref={searchPanelRef} role="search"><label htmlFor="site-product-search">Search products</label><div><Search aria-hidden="true" /><input id="site-product-search" type="search" role="combobox" aria-autocomplete="list" aria-expanded={Boolean(query.trim())} autoComplete="off" autoFocus value={query} aria-controls="site-search-results" aria-activedescendant={results[activeResult] ? `search-result-${results[activeResult].slug}` : undefined} onChange={(event) => { setQuery(event.target.value); setActiveResult(0) }} onKeyDown={(event) => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if (event.key === 'ArrowDown' && results.length) { event.preventDefault(); setActiveResult((index) => (index + 1) % results.length) } else if (event.key === 'ArrowUp' && results.length) { event.preventDefault(); setActiveResult((index) => (index - 1 + results.length) % results.length) } else if (event.key === 'Enter') { event.preventDefault(); const product = results[activeResult]; if (product) { router.push(`/products/${product.slug}`); setSearchOpen(false); searchTriggerRef.current?.focus() } } }} placeholder="Try Berbere or spice blends" /><button type="button" aria-label="Close search" onClick={() => { setSearchOpen(false); searchTriggerRef.current?.focus() }}><X /></button></div>{query.trim() && <ul id="site-search-results" role="listbox" aria-label="Product search results">{results.length ? results.map((product, index) => <li role="presentation" key={product.slug}><Link id={`search-result-${product.slug}`} role="option" aria-selected={index === activeResult} tabIndex={-1} href={`/products/${product.slug}`} onClick={() => { setSearchOpen(false); searchTriggerRef.current?.focus() }}>{product.name}<small>{product.category} · {product.descriptor}</small></Link></li>) : <li className="search-empty">No products match “{query}”.</li>}</ul>}{query.trim() && <Link className="search-view-all" href={`/products?q=${encodeURIComponent(query.trim())}`} onClick={() => setSearchOpen(false)}>View all results <ArrowUpRight /></Link>}</div>}
     </header>
   )
 }
@@ -143,9 +150,9 @@ export function SectionEyebrow({ children }: { children: React.ReactNode }) { re
 export function ArrowLink({ href, children, light = false }: { href: string; children: React.ReactNode; light?: boolean }) { return <Link className={`button ${light ? 'button-outline' : 'button-green'}`} href={href}>{children}<ArrowRight /></Link> }
 export function PhotoPlaceholder({ label, className = '', asset }: { label: string; className?: string; asset?: MediaAsset }) {
   const [failureLevel, setFailureLevel] = useState(0)
-  const displayedAsset = failureLevel === 0 ? asset : failureLevel === 1 ? asset?.fallback : undefined
+  const displayedAsset = mediaForFailureLevel(asset, failureLevel)
   return <div className={`photo-placeholder ${className}`} role="img" aria-label={isApprovedMedia(displayedAsset) ? displayedAsset.alt : `Approved photography needed: ${label}`}>
-    {isApprovedMedia(displayedAsset) ? <><Image src={displayedAsset.src} alt={displayedAsset.alt} fill sizes="(max-width: 760px) 94vw, 48vw" style={{ objectFit: 'cover', objectPosition: `${displayedAsset.focalPoint.x}% ${displayedAsset.focalPoint.y}%` }} onError={() => setFailureLevel((level) => Math.min(level + 1, 2))} />{(displayedAsset.credit || displayedAsset.license) && <small className="media-credit">{[displayedAsset.credit, displayedAsset.license].filter(Boolean).join(' · ')}</small>}</> : <><ImageIcon className="placeholder-mark" aria-hidden="true" /><span>{label}</span><small>APPROVED PHOTOGRAPHY NEEDED</small></>}
+    {isApprovedMedia(displayedAsset) ? <><Image src={displayedAsset.src} alt={displayedAsset.alt} fill sizes="(max-width: 760px) 94vw, 48vw" style={{ objectFit: 'cover', objectPosition: `${displayedAsset.focalPoint.x}% ${displayedAsset.focalPoint.y}%` }} onError={() => setFailureLevel((level) => Math.min(level + 1, 2))} /><small className="media-credit">{[displayedAsset.ownershipOrCredit, displayedAsset.license].filter(Boolean).join(' · ')}</small></> : <><ImageIcon className="placeholder-mark" aria-hidden="true" /><span>{label}</span><small>APPROVED PHOTOGRAPHY NEEDED</small></>}
   </div>
 }
 export function FeatureStrip() { return <div className="feature-strip"><div><span className="feature-icon"><Leaf aria-hidden="true" /></span><strong>Product Range</strong><small>Ethiopian foods &amp; spices</small></div><div><span className="feature-icon terracotta"><Mountain aria-hidden="true" /></span><strong>From Ethiopia</strong><small>Food traditions</small></div><div><span className="feature-icon"><Globe2 aria-hidden="true" /></span><strong>Buyer Inquiries</strong><small>Discuss market needs</small></div></div> }

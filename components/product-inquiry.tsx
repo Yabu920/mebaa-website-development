@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Plus, Trash2 } from 'lucide-react'
 import { SectionEyebrow } from '@/components/site'
-import { products, type MeasurementUnit } from '@/lib/content'
-import { PACKAGING_OPTIONS, readInquiryBasket, writeInquiryBasket, type InquiryItem } from '@/lib/inquiry-basket'
+import { publishedProducts, type MeasurementUnit } from '@/lib/content'
+import { handleInquiryStorageEvent, PACKAGING_OPTIONS, readInquiryBasket, writeInquiryBasket, type InquiryItem } from '@/lib/inquiry-basket'
 
 import { buyerFieldLabels, requiredBuyerFields, validateBuyer, type BuyerDetails, type BuyerField } from '@/lib/rfq'
 import type { ChangeEvent } from 'react'
@@ -13,20 +13,30 @@ const emptyBuyer: BuyerDetails = { name: '', company: '', email: '', phone: '', 
 
 export function ProductInquiry() {
   const [items, setItems] = useState<InquiryItem[]>([])
+  const itemsRef = useRef<InquiryItem[]>([])
   const [step, setStep] = useState(0)
+  const stepRef = useRef(step)
+  stepRef.current = step
   const [buyer, setBuyer] = useState<BuyerDetails>(emptyBuyer)
   const [errors, setErrors] = useState<Partial<Record<BuyerField, string>>>({})
   useEffect(() => {
-    const sync = () => setItems(readInquiryBasket())
+    const sync = () => {
+      const latestItems = readInquiryBasket()
+      const changed = JSON.stringify(latestItems) !== JSON.stringify(itemsRef.current)
+      itemsRef.current = latestItems
+      setItems(latestItems)
+      if (changed && stepRef.current > 0) setStep(0)
+    }
+    const syncExternalStorage = (event: StorageEvent) => { handleInquiryStorageEvent(event); sync() }
     sync()
     window.addEventListener('mebaa-basket-change', sync)
-    window.addEventListener('storage', sync)
-    return () => { window.removeEventListener('mebaa-basket-change', sync); window.removeEventListener('storage', sync) }
+    window.addEventListener('storage', syncExternalStorage)
+    return () => { window.removeEventListener('mebaa-basket-change', sync); window.removeEventListener('storage', syncExternalStorage) }
   }, [])
-  const saveItems = (next: InquiryItem[]) => { setItems(next); writeInquiryBasket(next) }
-  const available = products.filter((product) => !items.some((item) => item.slug === product.slug))
+  const saveItems = (next: InquiryItem[]) => { itemsRef.current = next; setItems(next); writeInquiryBasket(next) }
+  const available = publishedProducts.filter((product) => !items.some((item) => item.slug === product.slug))
   const selected = useMemo(() => items.flatMap((item) => {
-    const product = products.find((candidate) => candidate.slug === item.slug)
+    const product = publishedProducts.find((candidate) => candidate.slug === item.slug)
     return product ? [{ item, product }] : []
   }), [items])
   const setBuyerField = (field: BuyerField, value: string) => {
@@ -46,7 +56,7 @@ export function ProductInquiry() {
 
   return <main className="inquiry-page section-wrap"><div className="inquiry-intro"><SectionEyebrow>REQUEST A QUOTE</SectionEyebrow><h1>Build your <em>inquiry.</em></h1><p>Select products, share approximate quantities and packaging, then review your buyer details. This local preview does not send or store personal details.</p></div>
     <section className="inquiry-panel" aria-labelledby="inquiry-heading"><nav className="step-indicator" aria-label="Inquiry steps">{['Products', 'Buyer details', 'Review'].map((label, index) => <button type="button" key={label} className={step === index ? 'step-current' : index < step ? 'step-complete' : ''} aria-current={step === index ? 'step' : undefined} disabled={index > step || index === step} onClick={() => setStep(index)}><b>0{index + 1}</b><small>{label}</small></button>)}</nav>
-      {step === 0 && <><h2 id="inquiry-heading">Choose products</h2><p className="inquiry-step-copy">Product quantities and selections are saved only in this browser. Personal details are never added to the basket.</p>{selected.length > 0 ? <div className="quote-products">{selected.map(({ item, product }) => <div className="quote-product-row" key={item.slug}><b>{product.name}</b><label htmlFor={`quantity-${item.slug}`}>Approx. quantity<input id={`quantity-${item.slug}`} type="number" min="1" step="1" value={item.quantity} onChange={(event) => { const quantity = Number(event.target.value); if (Number.isSafeInteger(quantity) && quantity > 0) saveItems(items.map((entry) => entry.slug === item.slug ? { ...entry, quantity } : entry)) }} /></label><label htmlFor={`unit-${item.slug}`}>Unit<select id={`unit-${item.slug}`} value={item.unit} onChange={(event) => saveItems(items.map((entry) => entry.slug === item.slug ? { ...entry, unit: event.target.value as MeasurementUnit } : entry))}>{product.supportedUnits.map((unit) => <option key={unit}>{unit}</option>)}</select></label><label htmlFor={`packaging-${item.slug}`}>Packaging<select id={`packaging-${item.slug}`} value={item.packaging} onChange={(event) => saveItems(items.map((entry) => entry.slug === item.slug ? { ...entry, packaging: event.target.value } : entry))}>{(product.packaging?.length ? product.packaging : PACKAGING_OPTIONS).map((option) => <option key={option}>{option}</option>)}</select></label><button type="button" className="remove-product" onClick={() => saveItems(items.filter((entry) => entry.slug !== item.slug))} aria-label={`Remove ${product.name}`}><Trash2 aria-hidden="true" /></button></div>)}</div> : <p className="empty-basket">No products selected yet. Add products from the list below.</p>}{available.length > 0 && <div className="inquiry-add-list"><h3>Add products</h3>{available.map((product) => <button type="button" key={product.slug} onClick={() => saveItems([...items, { slug: product.slug, quantity: 1, unit: product.supportedUnits[0], packaging: product.packaging?.[0] ?? PACKAGING_OPTIONS[0] }])}><span>{product.name}<small>{product.category}</small></span><Plus aria-hidden="true" /></button>)}</div>}<button type="button" className="button button-rust" disabled={items.length === 0} onClick={() => setStep(1)}>Continue to buyer details <ArrowRight /></button></>}
+      {step === 0 && <><h2 id="inquiry-heading">Choose products</h2><p className="inquiry-step-copy">Product quantities and selections are saved only in this browser. Personal details are never added to the basket.</p>{selected.length > 0 ? <div className="quote-products">{selected.map(({ item, product }) => <div className="quote-product-row" key={item.slug}><b>{product.name}</b><label htmlFor={`quantity-${item.slug}`}>Approx. quantity<input id={`quantity-${item.slug}`} type="number" min="0.01" step="any" value={item.quantity} onChange={(event) => { const quantity = Number(event.target.value); if (Number.isFinite(quantity) && quantity > 0) saveItems(items.map((entry) => entry.slug === item.slug ? { ...entry, quantity } : entry)) }} /></label><label htmlFor={`unit-${item.slug}`}>Unit<select id={`unit-${item.slug}`} value={item.unit} onChange={(event) => saveItems(items.map((entry) => entry.slug === item.slug ? { ...entry, unit: event.target.value as MeasurementUnit } : entry))}>{product.supportedUnits.map((unit) => <option key={unit}>{unit}</option>)}</select></label><label htmlFor={`packaging-${item.slug}`}>Packaging<select id={`packaging-${item.slug}`} value={item.packaging} onChange={(event) => saveItems(items.map((entry) => entry.slug === item.slug ? { ...entry, packaging: event.target.value } : entry))}>{(product.packaging?.length ? product.packaging : PACKAGING_OPTIONS).map((option) => <option key={option}>{option}</option>)}</select></label><button type="button" className="remove-product" onClick={() => saveItems(items.filter((entry) => entry.slug !== item.slug))} aria-label={`Remove ${product.name}`}><Trash2 aria-hidden="true" /></button></div>)}</div> : <p className="empty-basket">No products selected yet. Add products from the list below.</p>}{available.length > 0 && <div className="inquiry-add-list"><h3>Add products</h3>{available.map((product) => <button type="button" key={product.slug} onClick={() => saveItems([...items, { slug: product.slug, quantity: 1, unit: product.supportedUnits[0], packaging: product.packaging?.[0] ?? PACKAGING_OPTIONS[0] }])}><span>{product.name}<small>{product.category}</small></span><Plus aria-hidden="true" /></button>)}</div>}<button type="button" className="button button-rust" disabled={items.length === 0} onClick={() => setStep(1)}>Continue to buyer details <ArrowRight /></button></>}
       {step === 1 && <><h2 id="inquiry-heading">Buyer details</h2><p className="inquiry-step-copy">Fields marked * are required. Details remain in this page session and are cleared when you leave.</p><div className="buyer-fields">{(['name', 'company', 'email', 'phone', 'businessType', 'destination', 'shippingPreferences', 'additionalRequirements'] as BuyerField[]).map(field)}</div><div className="wizard-actions"><button type="button" className="button button-outline" onClick={() => setStep(0)}><ArrowLeft /> Back</button><button type="button" className="button button-rust" onClick={continueToReview}>Review inquiry <ArrowRight /></button></div></>}
       {step === 2 && <><h2 id="inquiry-heading">Review your inquiry</h2><div className="review-section"><h3>Products</h3>{selected.map(({ item, product }) => <p key={item.slug}><b>{product.name}</b> · {item.quantity} {item.unit} · {item.packaging}</p>)}</div><div className="review-section"><h3>Buyer details</h3><p>{buyer.name}{buyer.company && ` · ${buyer.company}`}<br />{buyer.email} · {buyer.phone}<br />{buyer.businessType} · {buyer.destination}</p>{buyer.shippingPreferences && <p><b>Shipping preferences:</b> {buyer.shippingPreferences}</p>}{buyer.additionalRequirements && <p><b>Additional requirements:</b> {buyer.additionalRequirements}</p>}</div><p className="form-notice">Review only: the RFQ is not transmitted or saved to MEBAA. A secure submission service is not connected.</p><div className="wizard-actions"><button type="button" className="button button-outline" onClick={() => setStep(1)}><ArrowLeft /> Edit details</button><button type="button" className="button button-rust" onClick={() => setStep(0)}><Check /> Return to basket</button></div></>}
     </section>

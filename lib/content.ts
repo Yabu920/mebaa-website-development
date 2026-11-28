@@ -44,6 +44,8 @@ export const products: Product[] = [
   { name: 'Abish', slug: 'abish', descriptor: 'A traditional spice blend', category: 'Spices', color: '#b98538', note: 'A valued Ethiopian ingredient with a gently earthy aroma and comforting flavor.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
 ]
 
+export const publishedProducts = products.filter((product) => product.status === 'published')
+
 export type Article = {
   title: string
   slug: string

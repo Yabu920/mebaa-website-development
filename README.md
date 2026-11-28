@@ -26,11 +26,8 @@ Product and article content lives in `lib/content.ts`. Product records include o
 
 The RFQ basket uses browser storage so product selections survive navigation and reloads. No inquiry submission endpoint or backend has been approved or connected.
 
-## Phase 2 asset dependencies
+## Photography and branding status
 
-- Approved hero bowl composition and separate falling ingredient assets
-- Authentic product photography and packaging images
-- Verified company and processing photographs
-- Original MEBAA logo file (the attached source URL could not be downloaded in this workspace)
+Media slots require explicit `approved` status, source, license, ownership/credit, alt text, image dimensions, focal point, and a local or company-controlled storage location before rendering. Supplied reference URLs and their descriptions are recorded in `lib/media.ts` as pending, design-reference-only entries; commercial rights and original ownership are unverified, so they are not loaded or published. The original MEBAA logo file was not included as a standalone asset and must be provided before replacing the current text-and-mark fallback. Distinct editorial slots and six independent hero ingredient slots are ready for approved files. Product photos are presented in a consistent 4:3 frame when supplied.
 
-All current product and company media areas remain replaceable slots. No AI-generated photography or full-page design screenshots are used.
+No AI-generated photography, unlicensed media, or full-page screenshots are used.

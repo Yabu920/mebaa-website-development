@@ -1,17 +1,19 @@
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Globe2 } from 'lucide-react'
 import { ArrowLink, FeatureStrip, PhotoPlaceholder, SectionEyebrow, TextileEdge } from '@/components/site'
-import { articles, products } from '@/lib/content'
-import { mediaAssets, isApprovedMedia } from '@/lib/media'
-import Image from 'next/image'
-import { HeroMedia } from '@/components/hero-media'
+import { articles, publishedProducts } from '@/lib/content'
+import { heroIngredientAssets, mediaAssets, isApprovedMedia, type HeroIngredientKey } from '@/lib/media'
+import { HeroIngredientImage, HeroMedia } from '@/components/hero-media'
 import { JournalMedia } from '@/components/journal-media'
 import { ProductVisual } from '@/components/product-visual'
 
 
 function FallingIngredients() {
-  const asset = mediaAssets['hero-falling-ingredient']
-  return <div className="falling-ingredients" aria-hidden="true">{Array.from({ length: asset ? 1 : 8 }, (_, i) => <span key={i} className={`ingredient ingredient-${i + 1}`} data-asset-slot="hero-falling-ingredient">{isApprovedMedia(asset) && <Image src={asset.src} alt="" fill sizes="10vw" style={{ objectFit: 'contain', objectPosition: `${asset.focalPoint.x}% ${asset.focalPoint.y}%` }} />}</span>)}</div>
+  const keys = Object.keys(heroIngredientAssets) as HeroIngredientKey[]
+  return <div className="falling-ingredients" aria-hidden="true">{keys.map((key, index) => {
+    const asset = heroIngredientAssets[key]
+    return <span key={key} className={`ingredient ${isApprovedMedia(asset) ? 'ingredient-image' : ''} ingredient-${index + 1}`} data-asset-slot={`hero-ingredient-${key}`}><HeroIngredientImage asset={asset} /></span>
+  })}</div>
 }
 
 export function HomePage() {
@@ -24,7 +26,7 @@ export function HomePage() {
     </section>
 
     <section className="section-wrap intro-section"><div className="section-heading"><SectionEyebrow>OUR PRODUCTS</SectionEyebrow><h2>A taste of Ethiopia,<br /><em>made to travel.</em></h2></div><div className="intro-aside"><p>Explore a curated selection of traditional Ethiopian processed foods and spices, prepared for international markets.</p><Link href="/products" className="text-link">Browse the collection <ArrowUpRight /></Link></div></section>
-    <section className="product-grid section-wrap" aria-label="Featured products">{products.slice(0, 4).map((product, i) => <Link href={`/products/${product.slug}`} className="product-card" key={product.slug}><ProductVisual color={product.color} number={(i % 4) + 1} variant="catalog" label={`${product.name}, approved product image unavailable`} asset={product.images?.find((image) => image.kind === 'product')} /><div className="product-card-meta"><div><span className="product-category">{product.category}</span><h3>{product.name}</h3><p>{product.descriptor}</p></div><span className="product-add"><ArrowUpRight /></span></div></Link>)}</section>
+    <section className="product-grid section-wrap" aria-label="Featured products">{publishedProducts.slice(0, 4).map((product, i) => <Link href={`/products/${product.slug}`} className="product-card" key={product.slug}><ProductVisual color={product.color} number={(i % 4) + 1} variant="catalog" label={`${product.name}, approved product image unavailable`} asset={product.images?.find((image) => image.kind === 'product')} /><div className="product-card-meta"><div><span className="product-category">{product.category}</span><h3>{product.name}</h3><p>{product.descriptor}</p></div><span className="product-add"><ArrowUpRight /></span></div></Link>)}</section>
 
     <section className="origin-band"><div className="origin-text"><SectionEyebrow>FROM ETHIOPIA</SectionEyebrow><h2>Our roots are<br />part of <em>every flavor.</em></h2><p>Inspired by Ethiopia’s remarkable food traditions, we bring authentic ingredients to tables around the world.</p><ArrowLink href="/our-origins">Discover our origins</ArrowLink></div><div className="origin-photo"><PhotoPlaceholder label="Company and origin photography" asset={mediaAssets.company} className="placeholder-landscape" /><div className="origin-note"><Globe2 /><span>From Ethiopia<br /><small>Authentic origins</small></span></div></div></section>
 
