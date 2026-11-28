@@ -1,0 +1,10 @@
+'use client'
+
+import { usePathname } from 'next/navigation'
+import { Footer, Header } from '@/components/site'
+
+export function SiteShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
+  if (pathname === '/admin') return <div id="main">{children}</div>
+  return <><div className="site-frame"><Header /><div id="main">{children}</div><Footer /></div></>
+}
