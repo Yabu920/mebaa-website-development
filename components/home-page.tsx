@@ -6,13 +6,13 @@ import { ProductVisual } from '@/components/product-visual'
 
 
 function FallingIngredients() {
-  return <div className="falling-ingredients" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <span key={i} className={`ingredient ingredient-${i + 1}`} />)}</div>
+  return <div className="falling-ingredients" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <span key={i} className={`ingredient ingredient-${i + 1}`} data-asset-slot={`falling-ingredient-${i + 1}`} />)}</div>
 }
 
 export function HomePage() {
   return <main>
     <section className="hero-shell">
-      <div className="hero-image hero-image-placeholder" role="img" aria-label="Replaceable hero photography: Ethiopian spices, herbs, and pulses"><span>APPROVED ETHIOPIAN FOOD PHOTOGRAPHY<br />TO BE PROVIDED</span></div>
+      <div className="hero-image hero-image-placeholder" data-asset-slot="approved-bowl-composition" role="img" aria-label="Replaceable hero photography: Ethiopian spices, herbs, and pulses"><span>APPROVED ETHIOPIAN FOOD PHOTOGRAPHY<br />TO BE PROVIDED</span></div>
       <FallingIngredients />
       <div className="hero-copy"><SectionEyebrow>ETHIOPIAN FOODS &amp; SPICES</SectionEyebrow><h1>The taste of<br />Ethiopia, <em>crafted</em><br /><em>for the world</em></h1><p>Explore Ethiopian processed foods and spices. Product details and export requirements are confirmed for each inquiry.</p><div className="hero-buttons"><ArrowLink href="/products">Explore Our Products</ArrowLink><Link href="/partnership" className="button button-outline">Partner With Us</Link></div><FeatureStrip /></div>
       <TextileEdge />

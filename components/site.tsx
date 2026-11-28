@@ -2,9 +2,11 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { readInquiryBasket } from '@/lib/inquiry-basket'
 import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronDown, Globe2, Image as ImageIcon, Leaf, Menu, Mountain, Search, ShoppingBag, X } from 'lucide-react'
-import { products } from '@/lib/content'
+import { companyProfile, products } from '@/lib/content'
 
 const qualityLinks = [
   { label: 'Processing & Packaging', href: '/processing-packaging', note: 'How we prepare for export conversations' },
@@ -65,10 +67,29 @@ function QualityMenu({ pathname, mobile = false, openMenu, setOpenMenu }: Dropdo
 
 export function Header() {
   const pathname = usePathname()
+  const router = useRouter()
+  const headerRef = useRef<HTMLElement>(null)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
-  useEffect(() => setOpenMenu(null), [pathname])
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [inquiryCount, setInquiryCount] = useState(0)
+  useEffect(() => { setOpenMenu(null); setMobileOpen(false); setSearchOpen(false) }, [pathname])
+  useEffect(() => {
+    const dismiss = (event: PointerEvent) => { if (event.target instanceof Node && !headerRef.current?.contains(event.target)) { setOpenMenu(null); setMobileOpen(false) } }
+    const keydown = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpenMenu(null); setMobileOpen(false); setSearchOpen(false) } }
+    const syncCount = () => setInquiryCount(readInquiryBasket().length)
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('keydown', keydown)
+    window.addEventListener('mebaa-basket-change', syncCount)
+    window.addEventListener('storage', syncCount)
+    syncCount()
+    return () => { document.removeEventListener('pointerdown', dismiss); document.removeEventListener('keydown', keydown); window.removeEventListener('mebaa-basket-change', syncCount); window.removeEventListener('storage', syncCount) }
+  }, [])
+  const results = query.trim() ? products.filter((product) => `${product.name} ${product.category} ${product.descriptor}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5) : []
+  const closeNavigation = () => { setMobileOpen(false); setOpenMenu(null) }
   return (
-    <header className="site-header">
+    <header className="site-header" ref={headerRef}>
       <BrandMark />
       <nav className="desktop-nav" aria-label="Main navigation">
         <Link href="/" className={isActive(pathname, '/') ? 'nav-active' : undefined} aria-current={isActive(pathname, '/') ? 'page' : undefined}>Home</Link>
@@ -79,10 +100,11 @@ export function Header() {
         <Link href="/journal" className={isActive(pathname, '/journal') ? 'nav-active' : undefined} aria-current={isActive(pathname, '/journal') ? 'page' : undefined}>Journal</Link>
         <Link href="/contact" className={isActive(pathname, '/contact') ? 'nav-active' : undefined} aria-current={isActive(pathname, '/contact') ? 'page' : undefined}>Contact</Link>
       </nav>
-      <div className="header-actions"><Link href="/products" className="icon-link" aria-label="Browse products"><Search /></Link><Link href="/request-quote" className="icon-link" aria-label="Create a product inquiry"><ShoppingBag /></Link><Link href="/request-quote" className="button button-rust header-quote">Request a Quote <ArrowRight /></Link></div>
-      <details className="mobile-menu"><summary aria-label="Open navigation"><Menu className="menu-open-icon" /><X className="menu-close-icon" /></summary><nav aria-label="Mobile navigation">
-        <Link href="/" className={isActive(pathname, '/') ? 'mobile-active' : undefined}>Home</Link><ProductMenu pathname={pathname} mobile openMenu={openMenu} setOpenMenu={setOpenMenu} /><Link href="/our-origins" className={isActive(pathname, '/our-origins') ? 'mobile-active' : undefined} aria-current={isActive(pathname, '/our-origins') ? 'page' : undefined}>Our Origins</Link><QualityMenu pathname={pathname} mobile openMenu={openMenu} setOpenMenu={setOpenMenu} /><Link href="/about" className={isActive(pathname, '/about') ? 'mobile-active' : undefined} aria-current={isActive(pathname, '/about') ? 'page' : undefined}>About Us</Link><Link href="/journal" className={isActive(pathname, '/journal') ? 'mobile-active' : undefined} aria-current={isActive(pathname, '/journal') ? 'page' : undefined}>Journal</Link><Link href="/contact" className={isActive(pathname, '/contact') ? 'mobile-active' : undefined} aria-current={isActive(pathname, '/contact') ? 'page' : undefined}>Contact</Link><Link href="/request-quote" className="button button-rust">Request a Quote <ArrowRight /></Link>
+      <div className="header-actions"><button type="button" className="icon-link" aria-label="Search products" aria-expanded={searchOpen} onClick={() => { setSearchOpen(!searchOpen); setQuery('') }}><Search /></button><Link href="/request-quote" className="icon-link inquiry-basket-link" aria-label={`Product inquiry basket, ${inquiryCount} items`}><ShoppingBag />{inquiryCount > 0 && <span className="inquiry-count">{inquiryCount}</span>}</Link><Link href="/request-quote" className="button button-rust header-quote">Request a Quote <ArrowRight /></Link></div>
+      <details className="mobile-menu" open={mobileOpen}><summary aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={mobileOpen} onClick={(event) => { event.preventDefault(); setMobileOpen(!mobileOpen); setOpenMenu(null) }}><Menu className="menu-open-icon" /><X className="menu-close-icon" /></summary><nav aria-label="Mobile navigation" onClick={(event) => { if ((event.target as HTMLElement).closest('a')) closeNavigation() }}>
+        <Link href="/" className={isActive(pathname, '/') ? 'mobile-active' : undefined}>Home</Link><ProductMenu pathname={pathname} mobile openMenu={openMenu} setOpenMenu={setOpenMenu} /><Link href="/our-origins" className={isActive(pathname, '/our-origins') ? 'mobile-active' : undefined}>Our Origins</Link><QualityMenu pathname={pathname} mobile openMenu={openMenu} setOpenMenu={setOpenMenu} /><Link href="/about" className={isActive(pathname, '/about') ? 'mobile-active' : undefined}>About Us</Link><Link href="/journal" className={isActive(pathname, '/journal') ? 'mobile-active' : undefined}>Journal</Link><Link href="/contact" className={isActive(pathname, '/contact') ? 'mobile-active' : undefined}>Contact</Link><Link href="/products" onClick={closeNavigation}>Search products</Link><Link href="/request-quote" className="button button-rust">Request a Quote ({inquiryCount}) <ArrowRight /></Link>
       </nav></details>
+      {searchOpen && <div className="header-search" role="search"><label htmlFor="site-product-search">Search products</label><div><Search aria-hidden="true" /><input id="site-product-search" autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if (event.key === 'Enter' && results[0]) { router.push(`/products/${results[0].slug}`); setSearchOpen(false) } }} placeholder="Try Berbere or spice blends" /><button type="button" aria-label="Close search" onClick={() => setSearchOpen(false)}><X /></button></div>{query.trim() && <ul>{results.length ? results.map((product) => <li key={product.slug}><Link href={`/products/${product.slug}`} onClick={() => setSearchOpen(false)}>{product.name}<small>{product.category} · {product.descriptor}</small></Link></li>) : <li className="search-empty">No products match “{query}”.</li>}</ul>}</div>}
     </header>
   )
 }
@@ -91,12 +113,12 @@ export function Footer() {
   return <footer className="site-footer">
     <div className="footer-main">
       <div className="footer-brand-column"><BrandMark compact /><p>MEBAA General Trading PLC is an Ethiopian exporter of processed foods and spices, sharing authentic flavors with international buyers.</p><Link href="/partnership" className="footer-contact-link">Discuss a partnership <ArrowUpRight /></Link></div>
-      <div className="footer-link-column"><h2>Explore</h2><Link href="/about">About MEBAA</Link><Link href="/our-origins">Our Origins</Link><Link href="/journal">Journal</Link><Link href="/contact">Contact</Link></div>
+      <div className="footer-link-column"><h2>Quick links</h2><Link href="/about">About MEBAA</Link><Link href="/our-origins">Our Origins</Link><Link href="/journal">Journal</Link><Link href="/contact">Contact</Link></div>
       <div className="footer-link-column"><h2>Products</h2><Link href="/products">All products</Link><Link href="/products#spice-blends">Spice blends</Link><Link href="/products#flours-pulses">Flours &amp; pulses</Link><Link href="/products#herbs-spices">Herbs &amp; spices</Link></div>
-      <div className="footer-link-column"><h2>Quality &amp; Export</h2><Link href="/processing-packaging">Processing &amp; Packaging</Link><Link href="/quality">Quality &amp; Food Safety</Link><Link href="/global-markets">Global Markets</Link><Link href="/partnership">Become a Partner</Link></div>
+      <div className="footer-link-column"><h2>Export &amp; quality</h2><Link href="/processing-packaging">Processing &amp; Packaging</Link><Link href="/quality">Quality &amp; Food Safety</Link><Link href="/global-markets">Global Markets</Link><Link href="/partnership">Become a Partner</Link></div>
+      {(companyProfile.contact || companyProfile.social?.length) && <div className="footer-link-column footer-verified-links">{companyProfile.contact && <><h2>Contact</h2>{companyProfile.contact.email && <a href={`mailto:${companyProfile.contact.email}`}>{companyProfile.contact.email}</a>}{companyProfile.contact.phone && <a href={`tel:${companyProfile.contact.phone}`}>{companyProfile.contact.phone}</a>}{companyProfile.contact.address && <p>{companyProfile.contact.address}</p>}</>}{companyProfile.social?.length ? <><h2>Follow MEBAA</h2>{companyProfile.social.map((item) => <a href={item.href} key={item.label} target="_blank" rel="noreferrer">{item.label}</a>)}</> : null}</div>}
     </div>
     <div className="footer-bottom"><span>© {new Date().getFullYear()} MEBAA General Trading PLC</span><span>Authentic Ethiopian foods &amp; spices</span><div><Link href="/privacy">Privacy notice</Link><Link href="/terms">Terms of use</Link></div></div>
-    <p className="footer-preview-note">Contact details and social channels will appear here when verified company information is provided.</p>
   </footer>
 }
 

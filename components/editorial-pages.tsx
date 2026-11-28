@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Check, ClipboardList, Globe2, Leaf, PackageCheck, ShieldCheck, Sprout } from 'lucide-react'
 import { ArrowLink, PhotoPlaceholder, SectionEyebrow } from '@/components/site'
+import { companyProfile } from '@/lib/content'
 
 function FaqList({ items }: { items: Array<{ question: string; answer: string }> }) {
   return <div className="faq-list">{items.map((item) => <details key={item.question}><summary>{item.question}<span aria-hidden="true">+</span></summary><p>{item.answer}</p></details>)}</div>
@@ -16,10 +17,16 @@ export function OriginsPage() {
 }
 
 export function AboutPage() {
+  const editableSections = [
+    { label: 'Company history', text: companyProfile.history },
+    { label: 'Mission', text: companyProfile.mission },
+    { label: 'Vision', text: companyProfile.vision },
+  ].filter((section): section is { label: string; text: string } => Boolean(section.text))
   return <main className="about-page section-wrap">
     <section className="about-opening"><div><SectionEyebrow>ABOUT MEBAA</SectionEyebrow><h1>Bringing Ethiopian<br /><em>flavors to the world</em></h1></div><p>MEBAA General Trading PLC is an Ethiopian exporter of processed foods and spices, dedicated to quality, authenticity, and long-term partnerships.</p></section>
     <section className="about-feature"><PhotoPlaceholder label="Ethiopian ingredients arranged for export" className="about-photo" /><div className="about-feature-copy"><span className="about-index">01 — OUR PURPOSE</span><h2>Make a meaningful<br /><em>connection.</em></h2><p>We connect Ethiopian products with international buyers looking for distinctive foods and spices. Every inquiry is an opportunity to understand the product, market, and expectations involved.</p><p>We keep the conversation grounded in current product information rather than assumptions about availability, specifications, or certifications.</p><ArrowLink href="/contact">Talk with our team</ArrowLink></div></section>
     <section className="about-values"><SectionEyebrow>HOW WE WORK</SectionEyebrow><h2>Principles that shape<br /><em>every conversation.</em></h2><div className="about-value-list"><article><Check /><div><h3>Clear information</h3><p>Product details and documentation are confirmed for each inquiry.</p></div></article><article><Check /><div><h3>Respect for origin</h3><p>Our work begins with the Ethiopian food culture represented in the collection.</p></div></article><article><Check /><div><h3>Long-term thinking</h3><p>We value open, practical conversations with buyers and partners.</p></div></article></div></section>
+    {(editableSections.length > 0 || companyProfile.verifiedCertifications?.length) && <section className="company-profile-fields"><SectionEyebrow>COMPANY PROFILE</SectionEyebrow>{editableSections.map((section) => <article key={section.label}><h2>{section.label}</h2><p>{section.text}</p></article>)}{companyProfile.verifiedCertifications?.map((certificate) => <article key={`${certificate.name}-${certificate.issuer ?? ''}`}><h2>{certificate.name}</h2><p>{[certificate.issuer, certificate.scope].filter(Boolean).join(' · ')}</p>{certificate.documentHref && <a href={certificate.documentHref}>View verified document</a>}</article>)}</section>}
     <section className="about-cta"><div><SectionEyebrow>MEET THE COLLECTION</SectionEyebrow><h2>Explore Ethiopian<br /><em>foods &amp; spices.</em></h2></div><ArrowLink href="/products">View products</ArrowLink></section>
   </main>
 }
@@ -32,7 +39,8 @@ export function ProcessingPage() {
   ]
   return <main className="processing-page section-wrap">
     <section className="processing-hero"><div><SectionEyebrow>PROCESSING &amp; PACKAGING</SectionEyebrow><h1>From ingredients<br /><em>to informed decisions.</em></h1><p>Processing and packaging are important parts of an export conversation. The right details depend on the product and the buyer&apos;s market requirements.</p><ArrowLink href="/contact">Discuss your requirements</ArrowLink></div><PhotoPlaceholder label="Ingredient preparation and packaging detail" className="processing-photo" /></section>
-    <section className="process-steps-section"><SectionEyebrow>A CLEARER CONVERSATION</SectionEyebrow><h2>Start with the details<br /><em>that matter to you.</em></h2><div className="process-step-grid">{steps.map(([number, title, description]) => <article key={number}><span>{number}</span><h3>{title}</h3><p>{description}</p></article>)}</div></section>
+    <aside className="processing-verification"><SectionEyebrow>COMPANY PROCESSING DETAILS</SectionEyebrow><p>Specific facilities, processing methods, and operational controls are not verified in this preview. The steps below are buyer inquiry prompts, not a description of confirmed company operations.</p></aside>
+    <section className="process-steps-section"><SectionEyebrow>BUYER INQUIRY STEPS</SectionEyebrow><h2>Start with the details<br /><em>that matter to you.</em></h2><div className="process-step-grid">{steps.map(([number, title, description]) => <article key={number}><span>{number}</span><h3>{title}</h3><p>{description}</p></article>)}</div></section>
     <section className="packaging-note"><div className="packaging-note-icon"><ClipboardList /></div><div><SectionEyebrow>BUYER CHECKLIST</SectionEyebrow><h2>What to share in<br /><em>your inquiry.</em></h2><p>Include the product of interest, destination market, preferred package format, approximate volume, and any documentation requirements. Current availability and specifications can then be discussed with the team.</p><Link className="text-link" href="/request-quote">Prepare a product inquiry <ArrowRight /></Link></div><PhotoPlaceholder label="Replaceable packaging photography" className="packaging-note-photo" /></section>
     <section className="processing-faq"><div><SectionEyebrow>COMMON QUESTIONS</SectionEyebrow><h2>Processing &amp;<br /><em>packaging.</em></h2></div><FaqList items={[{ question: 'What package sizes are available?', answer: 'Package formats are not listed in this preview. Please include your preferred format in an inquiry so current options can be confirmed.' }, { question: 'Can packaging be discussed for a destination market?', answer: 'Yes. Share the destination market and any known labeling or documentation requirements so the details can be reviewed.' }, { question: 'Are product specifications published here?', answer: 'No. Specifications and current documentation should be requested directly and confirmed for the product and market.' }]} /></section>
   </main>

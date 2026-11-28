@@ -1,24 +1,39 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ArrowRight, ArrowUpRight, Check, ChevronRight, ClipboardList, Globe2, Layers3, PackageCheck, ShieldCheck, Leaf } from 'lucide-react'
 import { ArrowLink, BrandMark, PhotoPlaceholder, SectionEyebrow } from '@/components/site'
 import { ProductVisual } from '@/components/product-visual'
+import { ProductGallery } from '@/components/product-gallery'
+import { AddToInquiry } from '@/components/add-to-inquiry'
+import { ProductInquiry } from '@/components/product-inquiry'
 import { ProductCatalog } from '@/components/product-catalog'
 import { products, articles } from '@/lib/content'
 import { AboutPage, ContactPage, GlobalMarketsPage, LegalPage, OriginsPage, PartnershipPage, ProcessingPage, QualityPage } from '@/components/editorial-pages'
 
 type Props = { params: Promise<{ segments: string[] }> }
 
-function ProductInquiry() {
-  return <main className="inquiry-page section-wrap"><div className="inquiry-intro"><SectionEyebrow>REQUEST A QUOTE</SectionEyebrow><h1>Get a tailored <em>quotation</em></h1><p>Tell us your product needs, destination market, and packaging preferences. This preview does not send or store the information you enter.</p><PhotoPlaceholder label="Ethiopian herbs and woven textile detail" /></div><div className="inquiry-panel"><div className="step-indicator"><span className="step-current">01 <small>Products</small></span><i /><span>02 <small>Details</small></span><i /><span>03 <small>Review</small></span></div><h2>Select products</h2><div className="quote-products">{products.map((item) => <label key={item.slug}><input type="checkbox" /><b>{item.name}</b><select aria-label={`Quantity for ${item.name}`} defaultValue=""><option value="" disabled>Quantity or volume</option><option>Small-volume inquiry</option><option>Discuss with team</option></select></label>)}</div><Link href="/contact" className="button button-rust">Continue to contact <ArrowRight /></Link><p className="form-notice">This quote builder is a frontend preview. It does not submit or save selections.</p></div></main>
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { segments } = await params
+  if (segments[0] === 'products' && segments[1]) {
+    const product = products.find((item) => item.slug === segments[1])
+    if (product) return { title: product.seo?.title ?? `${product.name} | Ethiopian Foods & Spices`, description: product.seo?.description ?? product.descriptor, keywords: product.seo?.keywords }
+  }
+  if (segments[0] === 'journal' && segments[1]) {
+    const article = articles.find((item) => item.slug === segments[1])
+    if (article) return { title: article.title, description: article.description }
+  }
+  return {}
 }
+
 
 function ProductDetail({ slug }: { slug: string }) {
   const product = products.find((item) => item.slug === slug)
   if (!product) return notFound()
   const index = products.indexOf(product)
-  const related = products.filter((item) => item.slug !== slug).slice(0, 4)
-  return <main className="detail-page section-wrap"><div className="breadcrumbs"><Link href="/products">Products</Link><ChevronRight aria-hidden="true" /><span>{product.name}</span></div><div className="detail-layout"><div className="detail-visual-column"><ProductVisual color={product.color} number={(index % 4) + 1} variant="main" label={`Replaceable product art for ${product.name}`} /><div className="product-thumbnails" aria-label="Additional replaceable product image slots">{[0, 1, 2].map((item) => <div key={item} aria-hidden="true"><ProductVisual color={product.color} number={(index + item) % 4 + 1} variant="thumbnail" label="" /></div>)}</div><p className="asset-note">Illustrative artwork only · replace with approved product photography</p></div><div className="detail-copy"><SectionEyebrow>{product.category}</SectionEyebrow><h1>{product.name}</h1><p className="detail-lede">{product.descriptor}</p><p>{product.note}</p><div className="detail-information"><h2>About this product</h2><p>Product details, current availability, specifications, and packaging options are confirmed directly for each buyer inquiry.</p></div><div className="detail-callout"><PackageCheck /><span><b>Need current product information?</b><small>Share your destination market and preferred format.</small></span></div><Link className="button button-rust" href="/request-quote">Request a Quote <ArrowRight /></Link><Link className="text-link" href="/contact">Ask about {product.name} <ArrowUpRight /></Link></div></div><section className="related-products"><SectionEyebrow>EXPLORE MORE</SectionEyebrow><h2>From our <em>collection</em></h2><div className="product-grid">{related.map((item) => <Link href={`/products/${item.slug}`} className="product-card" key={item.slug}><ProductVisual color={item.color} number={(products.indexOf(item) % 4) + 1} variant="related" label={`${item.name} product illustration`} /><div className="product-card-meta"><div><span className="product-category">{item.category}</span><h3>{item.name}</h3></div><span className="product-add"><ArrowUpRight /></span></div></Link>)}</div></section></main>
+  const related = products.filter((item) => item.slug !== slug).sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category) || Number(b.descriptor.toLowerCase().includes(product.name.toLowerCase())) - Number(a.descriptor.toLowerCase().includes(product.name.toLowerCase()))).slice(0, 4)
+  return <main className="detail-page section-wrap"><div className="breadcrumbs"><Link href="/products">Products</Link><ChevronRight aria-hidden="true" /><span>{product.name}</span></div><div className="detail-layout"><ProductGallery color={product.color} number={(index % 4) + 1} name={product.name} images={product.images} /><div className="detail-copy"><SectionEyebrow>{product.category}</SectionEyebrow><h1>{product.name}</h1><p className="detail-lede">{product.descriptor}</p><p>{product.note}</p><div className="detail-information"><h2>About this product</h2><p>Product details, current availability, specifications, and packaging options are confirmed directly for each buyer inquiry.</p></div><div className="detail-callout"><PackageCheck /><span><b>Need current product information?</b><small>Share your destination market and preferred format.</small></span></div><AddToInquiry slug={product.slug} name={product.name} /><Link className="text-link" href="/request-quote">Review inquiry basket <ArrowUpRight /></Link></div></div>{(product.specifications?.length || product.packaging?.length || product.faqs?.length || product.documents?.length || product.verifiedCertifications?.length) && <section className="detail-resources" aria-label="Product resources">{product.specifications?.length ? <div><SectionEyebrow>SPECIFICATIONS</SectionEyebrow><dl>{product.specifications.map((specification) => <div key={specification.label}><dt>{specification.label}</dt><dd>{specification.value}</dd></div>)}</dl></div> : null}{product.packaging?.length ? <div><SectionEyebrow>PACKAGING</SectionEyebrow><ul>{product.packaging.map((option) => <li key={option}>{option}</li>)}</ul></div> : null}{product.verifiedCertifications?.length ? <div><SectionEyebrow>VERIFIED CERTIFICATIONS</SectionEyebrow>{product.verifiedCertifications.map((certification) => <p key={certification.name}>{certification.name}{certification.issuer ? ` · ${certification.issuer}` : ''}{certification.scope ? ` · ${certification.scope}` : ''}{certification.documentHref && <> · <a href={certification.documentHref}>View document</a></>}</p>)}</div> : null}{product.documents?.length ? <div><SectionEyebrow>DOCUMENTS</SectionEyebrow>{product.documents.map((document) => <p key={document.label}>{document.href && document.status === 'available' ? <a href={document.href}>{document.label}</a> : `${document.label} — request current copy`}</p>)}</div> : null}{product.faqs?.length ? <div><SectionEyebrow>PRODUCT QUESTIONS</SectionEyebrow>{product.faqs.map((faq) => <details key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div> : null}</section>}<section className="related-products"><SectionEyebrow>EXPLORE MORE</SectionEyebrow><h2>From our <em>collection</em></h2><div className="product-grid">{related.map((item) => <Link href={`/products/${item.slug}`} className="product-card" key={item.slug}><ProductVisual color={item.color} number={(products.indexOf(item) % 4) + 1} variant="related" label={`${item.name} product illustration`} /><div className="product-card-meta"><div><span className="product-category">{item.category}</span><h3>{item.name}</h3></div><span className="product-add"><ArrowUpRight /></span></div></Link>)}</div></section></main>
 }
 
 const articleSections: Record<string, Array<{ heading: string; paragraphs: string[] }>> = {
@@ -67,7 +82,7 @@ export default async function RoutePage({ params }: Props) {
   if (!section) return notFound()
 
   if (section === 'products') {
-    if (!slug && segments.length === 1) return <main className="catalog-page section-wrap"><SectionEyebrow>OUR PRODUCTS</SectionEyebrow><h1>Our Ethiopian <em>collection</em></h1><p className="page-lede">A curated range of traditional Ethiopian processed foods and spices. Product details and current formats are confirmed for each inquiry.</p><ProductCatalog /></main>
+    if (!slug && segments.length === 1) return <main className="catalog-page section-wrap"><SectionEyebrow>OUR PRODUCTS</SectionEyebrow><h1>Our Ethiopian <em>collection</em></h1><p className="page-lede">A curated range of traditional Ethiopian processed foods and spices. Product details and current formats are confirmed for each inquiry.</p><Suspense fallback={<div className="catalog-loading" aria-label="Loading products" />}><ProductCatalog /></Suspense></main>
     if (slug && segments.length === 2) return <ProductDetail slug={slug} />
     return notFound()
   }

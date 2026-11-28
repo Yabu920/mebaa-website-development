@@ -1,4 +1,29 @@
-export type Product = { name: string; slug: string; descriptor: string; category: string; color: string; note: string }
+export type Product = {
+  name: string
+  slug: string
+  descriptor: string
+  category: string
+  color: string
+  note: string
+  specifications?: Array<{ label: string; value: string }>
+  packaging?: string[]
+  images?: Array<{ src: string; alt: string; kind: 'product' | 'packaging' | 'ingredient' }>
+  faqs?: Array<{ question: string; answer: string }>
+  documents?: Array<{ label: string; href?: string; status: 'available' | 'request' }>
+  verifiedCertifications?: Array<{ name: string; issuer?: string; scope?: string; documentHref?: string }>
+  seo?: { title?: string; description?: string; keywords?: string[] }
+}
+
+export type CompanyProfile = {
+  history?: string
+  mission?: string
+  vision?: string
+  contact?: { email?: string; phone?: string; address?: string }
+  social?: Array<{ label: string; href: string }>
+  verifiedCertifications?: Array<{ name: string; issuer?: string; scope?: string; documentHref?: string }>
+}
+
+export const companyProfile: CompanyProfile = {}
 
 export const products: Product[] = [
   { name: 'Berbere', slug: 'berbere', descriptor: 'A classic Ethiopian spice blend', category: 'Spice blends', color: '#b94b20', note: 'Warm, layered and deeply aromatic. A signature blend for traditional Ethiopian cooking.' },
@@ -16,13 +41,3 @@ export const articles = [
   { title: 'From Farm to Global Markets', slug: 'farm-to-global-markets', category: 'Our origins', description: 'A closer look at the path from Ethiopian ingredients to customers around the world.' },
   { title: 'The Versatility of Shiro', slug: 'versatility-of-shiro', category: 'Ingredients', description: 'Discover a much-loved Ethiopian pantry staple and the many ways to enjoy it.' },
 ]
-
-export const pageContent: Record<string, { eyebrow: string; title: string; italic?: string; intro: string; action?: string; href?: string }> = {
-  'our-origins': { eyebrow: 'OUR ORIGINS', title: 'Rooted in Ethiopia’s', italic: 'rich heritage', intro: 'Inspired by Ethiopia’s land, people, and culinary traditions, our products carry a story of authenticity and culture.', action: 'Explore our story', href: '/about' },
-  about: { eyebrow: 'ABOUT US', title: 'Bringing Ethiopian', italic: 'flavors to the world', intro: 'MEBAA General Trading PLC is an Ethiopian exporter of processed foods and spices, dedicated to quality, authenticity, and long-term partnerships.', action: 'Learn more', href: '/processing-packaging' },
-  'processing-packaging': { eyebrow: 'PROCESSING & PACKAGING', title: 'From raw ingredients', italic: 'to export-ready products', intro: 'Careful cleaning, processing, and packaging are important steps in preserving the quality of Ethiopian foods and spices.', action: 'Our approach', href: '/quality' },
-  quality: { eyebrow: 'QUALITY & FOOD SAFETY', title: 'Quality you', italic: 'can trust', intro: 'We are committed to thoughtful quality practices throughout sourcing, processing, and packaging. Contact our team for current product documentation.', action: 'Discuss your needs', href: '/contact' },
-  'global-markets': { eyebrow: 'GLOBAL MARKETS', title: 'Ethiopian products', italic: 'for the world', intro: 'We supply Ethiopian processed foods and spices to international buyers seeking authentic, dependable products.', action: 'Partner with us', href: '/partnership' },
-  partnership: { eyebrow: 'BECOME A PARTNER', title: 'Let’s grow', italic: 'together', intro: 'Build a long-term, mutually beneficial partnership with MEBAA for a reliable supply of Ethiopian foods and spices.', action: 'Start a conversation', href: '/contact' },
-  contact: { eyebrow: 'CONTACT US', title: 'Get in', italic: 'touch', intro: 'Tell us what you are looking for. Our team will review your inquiry and follow up with you.', action: undefined },
-}
