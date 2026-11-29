@@ -1,0 +1,29 @@
+# Remaining delivery roadmap
+
+## Completed foundations
+- Phase 1 / 1.1: UI, content layouts, menus, catalog, gallery, basket, RFQ preview.
+- Phase 2A / 2B: media slots, image approval/fallback, frontend safeguards; actual photography still pending.
+- Codex takeover: documentation, source review, owner-reported successful tests/typecheck/build; HTTP and browser checks still outstanding.
+
+## Next: Phase 2C — focused asset integration and frontend hardening
+1. Reconcile local Codex drafts, verify toolchain and capture reproducible HTTP/browser baseline.
+2. Fix five-control RFQ grid, quantity editing/validation and step revalidation; add tests. Make keyboard focus/required semantics explicit. Test cross-tab events and write failure; do not persist personal data.
+3. Harden media validation and allowed host/path policy, square thumbnails and primary photo selection; test approved, pending, broken and fallback media. Ensure independent ingredient slots and full-logo rendering work. Consolidate conflicting CSS in touched sections without redesign.
+4. Obtain original logo and rights-cleared images, verify manifest, store in approved location, populate slots and compare screenshots. No new v0 credits required. Keep missing assets honest.
+
+## Phase 3 — advanced motion
+Implement actual layered falling ingredients, realistic models where licensed, lightweight interactive globe and packaging/360 views only where suitable assets exist. Profile mobile performance; reduced motion, pause, offscreen suspension, static fallback and progressive loading. Do not claim working 3D from CSS-only treatment.
+
+## Phase 4 — complete public buyer experience
+Finish product content/verified specifications, catalog inquiry actions, accessible forms, partnership workflow, journal and contact; implement validated frontend workflows before enabling any real submission.
+
+## Phase 5 — backend and CMS
+Choose database/hosting with owner; design schema/migrations, server APIs and validation, authenticated admin, RBAC, product/publication lifecycle, page builder, media license governance, navigation/footer, inquiries/partnerships, journal, theme/motion, localization, audit and backups. Integrate real email/submission with privacy and anti-abuse controls; test authorization and data isolation.
+
+## Phase 6 — release quality
+Review dependency audit and prune unused CLI dependencies safely; separate production from development risk, lockfile and CI. Security headers/CSP/frame policy, rate limit, storage/restore, accessible design, SEO metadata/canonical/sitemap/robots/structured data/social assets using verified domain/content. No guarantees of AI recommendation rankings. Measure LCP/INP/CLS and accessibility; optimize assets/font loading, review analytics/privacy.
+
+## Phase 7 — deployment gate
+End-to-end/browser, security, accessibility, performance, operational recovery and content/asset/legal approvals. Protected staging first only with authorization. Owner approves main merge and public production deployment. Do not deploy a placeholder-heavy or unprotected admin site.
+
+Every phase: scoped change, tests, honest results/blockers, commit/push to authorized branch, no automatic main merge. Keep v0 for optional major visual explorations only.
