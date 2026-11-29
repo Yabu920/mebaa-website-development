@@ -31,7 +31,8 @@ export type CompanyProfile = {
   verifiedCertifications?: Array<{ name: string; issuer?: string; scope?: string; documentHref?: string }>
 }
 
-export const companyProfile: CompanyProfile = {}
+// Populate social with confirmed company profile URLs only (label + HTTPS href).
+export const companyProfile: CompanyProfile = { social: [] }
 
 export const products: Product[] = [
   { name: 'Berbere', slug: 'berbere', descriptor: 'A classic Ethiopian spice blend', category: 'Spice blends', color: '#b94b20', note: 'Warm, layered and deeply aromatic. A signature blend for traditional Ethiopian cooking.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },

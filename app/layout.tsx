@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   icons: { icon: isApprovedMedia(mediaAssets.favicon) ? mediaAssets.favicon.src : '/icon.svg', apple: isApprovedMedia(mediaAssets.favicon) ? mediaAssets.favicon.src : '/apple-icon.png' },
 }
 
-export const viewport: Viewport = { colorScheme: 'light', themeColor: '#f8f1e6', userScalable: true }
+export const viewport: Viewport = { colorScheme: 'light', themeColor: '#ffffff', userScalable: true }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en" data-scroll-behavior="smooth"><body className="antialiased"><a className="skip-link" href="#main">Skip to content</a><SiteShell>{children}</SiteShell>{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>

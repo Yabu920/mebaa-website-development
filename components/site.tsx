@@ -169,13 +169,25 @@ export function Header() {
 }
 
 export function Footer() {
+  // Only owner-provided, valid HTTPS profile links are rendered. No guessed accounts.
+  const socialLinks = (companyProfile.social ?? []).filter((item) => {
+    if (!item.label.trim()) return false
+    try {
+      const url = new URL(item.href)
+      return url.protocol === 'https:' && !url.username && !url.password && !!url.hostname
+    } catch {
+      return false
+    }
+  })
   return <footer className="site-footer">
     <div className="footer-main">
-      <div className="footer-brand-column"><BrandMark compact /><p>MEBAA General Trading PLC is an Ethiopian exporter of processed foods and spices, sharing authentic flavors with international buyers.</p><Link href="/partnership" className="footer-contact-link">Discuss a partnership <ArrowUpRight /></Link></div>
+      <div className="footer-brand-column"><BrandMark compact /><p>MEBAA General Trading PLC is an Ethiopian exporter of processed foods and spices, sharing authentic flavors with international buyers.</p><Link href="/partnership" className="footer-contact-link">Discuss a partnership <ArrowUpRight /></Link>
+        {socialLinks.length > 0 && <div className="footer-social"><h2>Follow MEBAA</h2><div className="footer-social-links">{socialLinks.map((item) => <a href={item.href} key={item.href} target="_blank" rel="noopener noreferrer" aria-label={`MEBAA on ${item.label} (opens in a new tab)`}>{item.label}<ArrowUpRight aria-hidden="true" /></a>)}</div></div>}
+      </div>
       <div className="footer-link-column"><h2>Quick links</h2><Link href="/about">About MEBAA</Link><Link href="/our-origins">Our Origins</Link><Link href="/journal">Journal</Link><Link href="/contact">Contact</Link></div>
       <div className="footer-link-column"><h2>Products</h2><Link href="/products">All products</Link>{groupPublishedProducts(publishedProducts).filter((category) => category.products.length > 0).map((category) => <Link key={category.id} href={categoryHref(category.id)}>{category.label}</Link>)}</div>
       <div className="footer-link-column"><h2>Export &amp; quality</h2><Link href="/processing-packaging">Processing &amp; Packaging</Link><Link href="/quality">Quality &amp; Food Safety</Link><Link href="/global-markets">Global Markets</Link><Link href="/partnership">Become a Partner</Link></div>
-      {(companyProfile.contact || companyProfile.social?.length) && <div className="footer-link-column footer-verified-links">{companyProfile.contact && <><h2>Contact</h2>{companyProfile.contact.email && <a href={`mailto:${companyProfile.contact.email}`}>{companyProfile.contact.email}</a>}{companyProfile.contact.phone && <a href={`tel:${companyProfile.contact.phone}`}>{companyProfile.contact.phone}</a>}{companyProfile.contact.address && <p>{companyProfile.contact.address}</p>}</>}{companyProfile.social?.length ? <><h2>Follow MEBAA</h2>{companyProfile.social.map((item) => <a href={item.href} key={item.label} target="_blank" rel="noreferrer">{item.label}</a>)}</> : null}</div>}
+      {companyProfile.contact && (companyProfile.contact.email || companyProfile.contact.phone || companyProfile.contact.address) && <div className="footer-link-column footer-verified-links"><h2>Contact</h2>{companyProfile.contact.email && <a href={`mailto:${companyProfile.contact.email}`}>{companyProfile.contact.email}</a>}{companyProfile.contact.phone && <a href={`tel:${companyProfile.contact.phone}`}>{companyProfile.contact.phone}</a>}{companyProfile.contact.address && <p>{companyProfile.contact.address}</p>}</div>}
     </div>
     <div className="footer-bottom"><span>© {new Date().getFullYear()} MEBAA General Trading PLC</span><span>Authentic Ethiopian foods &amp; spices</span><div><Link href="/privacy">Privacy notice</Link><Link href="/terms">Terms of use</Link></div></div>
   </footer>

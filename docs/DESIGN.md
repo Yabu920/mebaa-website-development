@@ -6,6 +6,8 @@ Reference: owner-approved homepage and 14-page mockup collection shared in the p
 From app/globals.css at takeover baseline (not a new palette):
 | Token | Value |
 |---|---|
+| page-background | #ffffff |
+| footer-background | #285437 |
 | cream | #f8f2e8 |
 | paper | #fffaf2 |
 | sand | #eadfce |
@@ -26,7 +28,7 @@ Typography: Fraunces (expressive editorial headings, italic emphasis), Manrope (
 - Catalog/detail: category cards above the searchable/filterable product grid, all products visible by default; authentic consistent 4:3 product photos, dynamic gallery with square thumbs, zoom when available, product information and add-to-inquiry (not retail checkout).
 - Origins, About, Processing & Packaging, Quality, Global Markets, Partnership, Journal/article, Contact: distinctive editorial sections, light backgrounds, natural photography and purposeful CTAs. Actual processing, destinations and certificates require company confirmation.
 - Quote: three-step current preview (products/quantities/units/packaging, buyer details, review). Keep honest non-submitting state until secure backend.
-- Footer: cream, organized navigation, products, export links; only verified contacts and social URLs.
+- Footer: wider forest-green (#285437) rounded panel on the white (#ffffff) page canvas, larger readable text, organized navigation, products and export links; only verified contacts and social URLs. Keep cream for existing editorial components.
 - Admin/login: matching branding; clearly marked preview until protected backend. Future page builder, media library, products, inquiries, roles, theme/motion controls, translations and SEO.
 
 ## Acceptance
