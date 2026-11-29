@@ -99,17 +99,18 @@ export function Header() {
         setSearchOpen(false)
         if (hadSearch) searchTriggerRef.current?.focus()
         else if (hadMobileMenu) mobileMenuTriggerRef.current?.focus()
+        else if (openMenu) headerRef.current?.querySelector<HTMLElement>('.desktop-nav .nav-dropdown[open] > summary')?.focus()
       }
     }
     const syncCount = () => setInquiryCount(readInquiryBasket().length)
-    const syncExternalStorage = (event: StorageEvent) => { handleInquiryStorageEvent(event); syncCount() }
+    const syncExternalStorage = (event: StorageEvent) => { if (handleInquiryStorageEvent(event)) syncCount() }
     document.addEventListener('pointerdown', dismiss)
     document.addEventListener('keydown', keydown)
     window.addEventListener('mebaa-basket-change', syncCount)
     window.addEventListener('storage', syncExternalStorage)
     syncCount()
     return () => { document.removeEventListener('pointerdown', dismiss); document.removeEventListener('keydown', keydown); window.removeEventListener('mebaa-basket-change', syncCount); window.removeEventListener('storage', syncExternalStorage) }
-  }, [mobileOpen, searchOpen])
+  }, [mobileOpen, searchOpen, openMenu])
   const results = query.trim() ? publishedProducts.filter((product) => `${product.name} ${product.category} ${product.descriptor}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5) : []
   const closeNavigation = () => { setMobileOpen(false); setOpenMenu(null) }
   return (
@@ -150,6 +151,7 @@ export function SectionEyebrow({ children }: { children: React.ReactNode }) { re
 export function ArrowLink({ href, children, light = false }: { href: string; children: React.ReactNode; light?: boolean }) { return <Link className={`button ${light ? 'button-outline' : 'button-green'}`} href={href}>{children}<ArrowRight /></Link> }
 export function PhotoPlaceholder({ label, className = '', asset }: { label: string; className?: string; asset?: MediaAsset }) {
   const [failureLevel, setFailureLevel] = useState(0)
+  useEffect(() => { setFailureLevel(0) }, [asset?.src, asset?.fallback?.src])
   const displayedAsset = mediaForFailureLevel(asset, failureLevel)
   return <div className={`photo-placeholder ${className}`} role="img" aria-label={isApprovedMedia(displayedAsset) ? displayedAsset.alt : `Approved photography needed: ${label}`}>
     {isApprovedMedia(displayedAsset) ? <><Image src={displayedAsset.src} alt={displayedAsset.alt} fill sizes="(max-width: 760px) 94vw, 48vw" style={{ objectFit: 'cover', objectPosition: `${displayedAsset.focalPoint.x}% ${displayedAsset.focalPoint.y}%` }} onError={() => setFailureLevel((level) => Math.min(level + 1, 2))} /><small className="media-credit">{[displayedAsset.ownershipOrCredit, displayedAsset.license].filter(Boolean).join(' · ')}</small></> : <><ImageIcon className="placeholder-mark" aria-hidden="true" /><span>{label}</span><small>APPROVED PHOTOGRAPHY NEEDED</small></>}

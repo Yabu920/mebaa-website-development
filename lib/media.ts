@@ -83,17 +83,51 @@ export const mediaAssets: Record<MediaSlot, MediaAsset | undefined> = {
 }
 
 export function getJournalAsset(slug: string) {
-  return slug in journalAssets ? journalAssets[slug as JournalAssetKey] : undefined
+  return Object.prototype.hasOwnProperty.call(journalAssets, slug) ? journalAssets[slug as JournalAssetKey] : undefined
 }
 
-export function isApprovedMedia(asset: MediaAsset | undefined): asset is MediaAsset {
-  return Boolean(
-    asset?.approvalStatus === 'approved' && asset.source.trim() && asset.license.trim() && asset.ownershipOrCredit.trim() && asset.alt.trim() &&
-    ((asset.storageLocation === 'local' && asset.src.startsWith('/') && !asset.src.startsWith('//')) || (asset.storageLocation === 'company-controlled' && asset.src.startsWith('https://')) && asset.src.length > 8) &&
-    Number.isSafeInteger(asset.width) && Number.isSafeInteger(asset.height) && asset.width > 0 && asset.height > 0 &&
-    Number.isFinite(asset.focalPoint.x) && Number.isFinite(asset.focalPoint.y) &&
-    asset.focalPoint.x >= 0 && asset.focalPoint.x <= 100 && asset.focalPoint.y >= 0 && asset.focalPoint.y <= 100
-  )
+// Keep this host in sync with next.config.mjs. Adding a host requires explicit review.
+const APPROVED_MEDIA_HOST = 'hebbkx1anhila5yf.public.blob.vercel-storage.com'
+
+function nonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0
+}
+
+function validMediaSource(src: unknown, storage: unknown): boolean {
+  if (typeof src !== 'string' || src !== src.trim() || /[\\\u0000-\u0020\u007f]/.test(src)) return false
+  try {
+    if (storage === 'local') {
+      if (!src.startsWith('/') || src.startsWith('//') || /[?#]/.test(src)) return false
+      const decoded = decodeURIComponent(src)
+      if (/[\\\u0000-\u001f\u007f]/.test(decoded) || decoded.startsWith('//') || decoded.includes('%') || decoded.split('/').some((part) => part === '.' || part === '..')) return false
+      return /\.(?:avif|webp|png|jpe?g|gif|svg|ico)$/i.test(decoded)
+    }
+    if (storage !== 'company-controlled') return false
+    const url = new URL(src)
+    return url.protocol === 'https:' && url.hostname === APPROVED_MEDIA_HOST &&
+      !url.port && !url.username && !url.password && !url.hash && url.pathname !== '/'
+  } catch {
+    return false
+  }
+}
+
+export function isApprovedMedia(value: unknown): value is MediaAsset {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const asset = value as Partial<MediaAsset>
+  const focal = asset.focalPoint
+  return asset.approvalStatus === 'approved' &&
+    nonEmptyString(asset.source) && nonEmptyString(asset.license) &&
+    nonEmptyString(asset.ownershipOrCredit) && nonEmptyString(asset.alt) &&
+    validMediaSource(asset.src, asset.storageLocation) &&
+    typeof asset.width === 'number' && Number.isSafeInteger(asset.width) && asset.width > 0 &&
+    typeof asset.height === 'number' && Number.isSafeInteger(asset.height) && asset.height > 0 &&
+    !!focal && typeof focal.x === 'number' && Number.isFinite(focal.x) && focal.x >= 0 && focal.x <= 100 &&
+    typeof focal.y === 'number' && Number.isFinite(focal.y) && focal.y >= 0 && focal.y <= 100
+}
+
+// Pending or malformed assets must not mask a later approved primary photograph.
+export function getPrimaryProductImage(images?: readonly (MediaAsset & { kind: string })[]): MediaAsset | undefined {
+  return images?.find((image) => isApprovedMedia(image) && image.kind === 'product')
 }
 
 export function mediaForFailureLevel(asset: MediaAsset | undefined, failureLevel: number): MediaAsset | undefined {

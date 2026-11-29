@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { articles, companyProfile, products } from '../lib/content.ts'
-import { addInquiryProduct, handleInquiryStorageEvent, readInquiryBasket, validateInquiryItems, writeInquiryBasket } from '../lib/inquiry-basket.ts'
-import { isApprovedMedia, mediaForFailureLevel, suppliedMediaReferences } from '../lib/media.ts'
+import { addInquiryProduct, handleInquiryStorageEvent, readInquiryBasket, validateInquiryItems, writeInquiryBasket, parseInquiryQuantity, MAX_INQUIRY_QUANTITY } from '../lib/inquiry-basket.ts'
+import { isApprovedMedia, mediaForFailureLevel, suppliedMediaReferences, getPrimaryProductImage, getJournalAsset } from '../lib/media.ts'
 import { PRODUCT_CATEGORIES, categoryForQuery, categoryHref, categoryMatches } from '../lib/categories.ts'
 import { validateBuyer, requiredBuyerFields } from '../lib/rfq.ts'
 import { focusTrapTarget, galleryImageCount, galleryKeyboardAction, nextGalleryIndex } from '../lib/gallery.ts'
@@ -55,7 +55,7 @@ test('media approval requires a documented source, license, owner or credit, alt
     { ...approved, width: 0 },
     { ...approved, focalPoint: { x: 101, y: 50 } },
   ]) assert.equal(isApprovedMedia(invalid), false)
-  assert.equal(isApprovedMedia({ ...approved, src: 'https://cdn.company.example/image.webp', storageLocation: 'company-controlled' }), true)
+  assert.equal(isApprovedMedia({ ...approved, src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com/image.webp', storageLocation: 'company-controlled' }), true)
   assert.equal(isApprovedMedia({ ...approved, src: 'https://third-party.example/image.webp', storageLocation: 'local' }), false)
   const fallback = { ...approved, src: '/images/ethiopian-spices-fallback.webp' }
   const asset = { ...approved, fallback }
@@ -74,8 +74,10 @@ test('draft products cannot enter public inquiry selection', () => {
   const draft = products.find(({ slug }) => slug === 'berbere')
   const previousStatus = draft.status
   draft.status = 'draft'
-  assert.deepEqual(validateInquiryItems([{ slug: 'berbere', quantity: 1, unit: 'kg', packaging: 'To be discussed' }]), [])
-  draft.status = previousStatus
+  try {
+    assert.deepEqual(validateInquiryItems([{ slug: 'berbere', quantity: 1, unit: 'kg', packaging: 'To be discussed' }]), [])
+    assert.equal(addInquiryProduct('berbere'), false)
+  } finally { draft.status = previousStatus }
 })
 
 test('category identifiers and generated links match the catalog query contract', () => {
@@ -173,4 +175,33 @@ test('journal routes have unique slugs and consolidated readable sections', () =
   const slugs = articles.map(({ slug }) => slug)
   assert.equal(new Set(slugs).size, slugs.length)
   assert.ok(articles.every(({ title, description, sections }) => title.length > 0 && description.length > 0 && sections.length > 0))
+})
+
+
+test('media validation safely rejects malformed values and non-approved storage paths', () => {
+  const approved = { src: '/images/spice.webp', source: 'Owner', license: 'Owned', ownershipOrCredit: 'MEBAA', storageLocation: 'local', approvalStatus: 'approved', alt: 'Spice', width: 1200, height: 900, focalPoint: { x: 50, y: 50 } }
+  for (const value of [null, undefined, [], 42, {}, { approvalStatus: 'approved' }, { ...approved, source: 1 }, { ...approved, focalPoint: null }, { ...approved, width: '1200' }, { ...approved, src: '//example.com/image.png' }, { ...approved, src: '/images/%2e%2e/image.webp' }, { ...approved, src: '/images/%5cimage.webp' }, { ...approved, src: '/api/data' }, { ...approved, src: 'https://example.com/image.webp', storageLocation: 'company-controlled' }, { ...approved, src: 'https://hebbkx1anhila5yf.public.blob.vercel-storage.com.evil.example/image.webp', storageLocation: 'company-controlled' }]) assert.equal(isApprovedMedia(value), false)
+  assert.equal(isApprovedMedia(approved), true)
+  assert.equal(getPrimaryProductImage([{ ...approved, src: '/images/pending.webp', approvalStatus: 'pending', kind: 'product' }, { ...approved, src: '/images/packaging.webp', kind: 'packaging' }, { ...approved, kind: 'product' }])?.src, approved.src)
+  assert.equal(getPrimaryProductImage([{ ...approved, kind: 'packaging' }]), undefined)
+  assert.equal(getJournalAsset('constructor'), undefined)
+})
+
+test('quantity drafts allow decimals and reject empty, nonfinite and excessive values', () => {
+  for (const value of ['', ' ', '0', '-1', 'Infinity', 'NaN', String(MAX_INQUIRY_QUANTITY + 1)]) assert.equal(parseInquiryQuantity(value), undefined)
+  assert.equal(parseInquiryQuantity('0.005'), 0.005)
+  assert.equal(parseInquiryQuantity('1.5'), 1.5)
+  assert.equal(validateInquiryItems([{ slug: 'berbere', quantity: MAX_INQUIRY_QUANTITY + 1, unit: 'kg', packaging: 'To be discussed' }]).length, 0)
+})
+
+test('corrupt stored data does not resurrect stale basket and unrelated storage events are ignored', () => {
+  const { values } = mockBrowser()
+  try {
+    writeInquiryBasket([{ slug: 'berbere', quantity: 1, unit: 'kg', packaging: 'To be discussed' }])
+    assert.equal(handleInquiryStorageEvent({ key: 'unrelated', newValue: null }), false)
+    assert.equal(handleInquiryStorageEvent({ key: null, newValue: null, storageArea: {} }), false)
+    assert.equal(readInquiryBasket().length, 1)
+    values.set('mebaa-inquiry-basket-v1', '{bad')
+    assert.deepEqual(readInquiryBasket(), [])
+  } finally { delete globalThis.window }
 })

@@ -5,7 +5,22 @@ export type InquiryItem = { slug: string; quantity: number; unit: MeasurementUni
 const STORAGE_KEY = 'mebaa-inquiry-basket-v1'
 let memoryFallback: InquiryItem[] = []
 let storageWriteFailed = false
-const productBySlug = new Map(products.filter((product) => product.status === 'published').map((product) => [product.slug, product]))
+// This is a technical numeric bound, not a verified commercial order limit.
+export const MAX_INQUIRY_QUANTITY = Number.MAX_SAFE_INTEGER
+
+export function isValidInquiryQuantity(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= MAX_INQUIRY_QUANTITY
+}
+
+export function parseInquiryQuantity(value: string): number | undefined {
+  if (!value.trim()) return undefined
+  const number = Number(value)
+  return isValidInquiryQuantity(number) ? number : undefined
+}
+
+function publishedProduct(slug: string) {
+  return products.find((product) => product.slug === slug && product.status === 'published')
+}
 
 export function validateInquiryItems(value: unknown): InquiryItem[] {
   if (!Array.isArray(value)) return []
@@ -14,9 +29,9 @@ export function validateInquiryItems(value: unknown): InquiryItem[] {
   for (const candidate of value) {
     if (!candidate || typeof candidate !== 'object') continue
     const item = candidate as Record<string, unknown>
-    const product = typeof item.slug === 'string' ? productBySlug.get(item.slug) : undefined
+    const product = typeof item.slug === 'string' ? publishedProduct(item.slug) : undefined
     if (!product || product.status !== 'published' || seen.has(product.slug)) continue
-    if (typeof item.quantity !== 'number' || !Number.isFinite(item.quantity) || item.quantity <= 0) continue
+    if (!isValidInquiryQuantity(item.quantity)) continue
     if (!product.supportedUnits.includes(item.unit as MeasurementUnit)) continue
     if (typeof item.packaging !== 'string' || !isSupportedPackaging(product, item.packaging)) continue
     seen.add(product.slug)
@@ -31,26 +46,36 @@ export function isSupportedPackaging(product: Product, packaging: string) {
 
 export function readInquiryBasket(): InquiryItem[] {
   if (typeof window === 'undefined') return []
+  let stored: string | null
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY)
-    if (stored === null) {
-      if (!storageWriteFailed) memoryFallback = []
-      return memoryFallback
-    }
-    if (storageWriteFailed) return memoryFallback
-    const valid = validateInquiryItems(JSON.parse(stored))
-    memoryFallback = valid
-    return valid
+    stored = window.localStorage.getItem(STORAGE_KEY)
   } catch {
-    return memoryFallback
+    return validateInquiryItems(memoryFallback)
   }
+  if (storageWriteFailed) return validateInquiryItems(memoryFallback)
+  try {
+    memoryFallback = stored === null ? [] : validateInquiryItems(JSON.parse(stored))
+  } catch {
+    // Corrupt persisted JSON is not a reason to resurrect an old basket.
+    memoryFallback = []
+  }
+  return memoryFallback
 }
 
-export function handleInquiryStorageEvent(event: Pick<StorageEvent, 'key' | 'newValue'>) {
-  if (event.key === null || event.key === STORAGE_KEY) {
-    storageWriteFailed = false
-    if (event.newValue === null) memoryFallback = []
+export function handleInquiryStorageEvent(event: Pick<StorageEvent, 'key' | 'newValue'> & Partial<Pick<StorageEvent, 'storageArea'>>) {
+  if (event.key !== null && event.key !== STORAGE_KEY) return false
+  try {
+    if (event.storageArea && typeof window !== 'undefined' && event.storageArea !== window.localStorage) return false
+  } catch {
+    // Storage may be unavailable; still process a relevant event's payload.
   }
+  storageWriteFailed = false
+  try {
+    memoryFallback = event.newValue === null ? [] : validateInquiryItems(JSON.parse(event.newValue))
+  } catch {
+    memoryFallback = []
+  }
+  return true
 }
 
 export function writeInquiryBasket(value: unknown): boolean {
@@ -69,8 +94,8 @@ export function writeInquiryBasket(value: unknown): boolean {
 }
 
 export function addInquiryProduct(slug: string): boolean {
-  const product = productBySlug.get(slug)
-  if (!product) return false
+  const product = publishedProduct(slug)
+  if (!product || !product.supportedUnits.length) return false
   const items = readInquiryBasket()
   if (!items.some((item) => item.slug === slug)) {
     items.push({ slug, quantity: 1, unit: product.supportedUnits[0], packaging: product.packaging?.[0] ?? PACKAGING_OPTIONS[0] })

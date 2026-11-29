@@ -14,7 +14,9 @@ export function ProductGallery({ color, number, name, images = [] }: { color: st
   const closeRef = useRef<HTMLButtonElement>(null)
   const approvedImages = images.filter(isApprovedMedia)
   const imageCount = galleryImageCount(approvedImages)
-  const move = (direction: number) => setSelected((current) => nextGalleryIndex(current, direction, imageCount))
+  const currentView = Math.min(selected, imageCount - 1)
+  const move = (direction: number) => setSelected((current) => nextGalleryIndex(Math.min(current, imageCount - 1), direction, imageCount))
+  useEffect(() => { if (!approvedImages.length) setZoomed(false); setSelected((current) => Math.min(current, imageCount - 1)) }, [imageCount, approvedImages.length])
   useEffect(() => {
     if (!zoomed) return
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : triggerRef.current
@@ -36,15 +38,15 @@ export function ProductGallery({ color, number, name, images = [] }: { color: st
     closeRef.current?.focus()
     return () => { document.removeEventListener('keydown', onKeyDown); document.body.style.overflow = priorOverflow; previousFocus?.focus() }
   }, [zoomed, imageCount])
-  const visual = (view: number, variant: 'main' | 'thumbnail') => <ProductVisual color={color} number={((number + view - 1) % 4) + 1} variant={variant} label={`${name}, approved product image unavailable`} asset={approvedImages[view]} />
+  const visual = (view: number, variant: 'main' | 'thumbnail') => <ProductVisual key={approvedImages[view]?.src ?? 'placeholder'} color={color} number={((number + view - 1) % 4) + 1} variant={variant} label={`${name}, approved product image unavailable`} asset={approvedImages[view]} />
   return <div className="detail-visual-column">
     {approvedImages.length > 0 ? <button ref={triggerRef} className="gallery-main" type="button" onClick={() => setZoomed(true)} aria-label={`Zoom product image: ${name}`}>
-      {visual(selected, 'main')}<span className="gallery-zoom"><ZoomIn aria-hidden="true" /> Zoom image</span>
+      {visual(currentView, 'main')}<span className="gallery-zoom"><ZoomIn aria-hidden="true" /> Zoom image</span>
     </button> : <div className="gallery-main gallery-main-static">{visual(0, 'main')}</div>}
     {approvedImages.length > 1 && <div className="product-thumbnails" role="group" aria-label={`${name} image views`}>
-      {approvedImages.map((image, view) => <button type="button" className={view === selected ? 'thumbnail-selected' : ''} key={`${image.src}-${view}`} onClick={() => setSelected(view)} aria-label={`Show ${name} image ${view + 1}: ${image.alt}`} aria-pressed={selected === view}>{visual(view, 'thumbnail')}</button>)}
+      {approvedImages.map((image, view) => <button type="button" className={view === currentView ? 'thumbnail-selected' : ''} key={`${image.src}-${view}`} onClick={() => setSelected(view)} aria-label={`Show ${name} image ${view + 1}: ${image.alt}`} aria-pressed={selected === view}>{visual(view, 'thumbnail')}</button>)}
     </div>}
     {!approvedImages.length && <p className="asset-note">Approved product photography has not been supplied yet.</p>}
-    {zoomed && <div className="gallery-lightbox" role="dialog" aria-modal="true" aria-label={`${name} image viewer`} onMouseDown={(event) => { if (event.target === event.currentTarget) setZoomed(false) }}><button ref={closeRef} type="button" onClick={() => setZoomed(false)} aria-label="Close image viewer"><X aria-hidden="true" /></button>{imageCount > 1 && <button type="button" className="gallery-previous" onClick={() => move(-1)} aria-label="Previous image"><ChevronLeft aria-hidden="true" /></button>}<div className="gallery-lightbox-image">{visual(selected, 'main')}</div>{imageCount > 1 && <button type="button" className="gallery-next" onClick={() => move(1)} aria-label="Next image"><ChevronRight aria-hidden="true" /></button>}</div>}
+    {zoomed && <div className="gallery-lightbox" role="dialog" aria-modal="true" aria-label={`${name} image viewer`} onMouseDown={(event) => { if (event.target === event.currentTarget) setZoomed(false) }}><button ref={closeRef} type="button" onClick={() => setZoomed(false)} aria-label="Close image viewer"><X aria-hidden="true" /></button>{imageCount > 1 && <button type="button" className="gallery-previous" onClick={() => move(-1)} aria-label="Previous image"><ChevronLeft aria-hidden="true" /></button>}<div className="gallery-lightbox-image">{visual(currentView, 'main')}</div>{imageCount > 1 && <button type="button" className="gallery-next" onClick={() => move(1)} aria-label="Next image"><ChevronRight aria-hidden="true" /></button>}</div>}
   </div>
 }
