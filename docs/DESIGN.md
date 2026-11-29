@@ -21,9 +21,9 @@ From app/globals.css at takeover baseline (not a new palette):
 Typography: Fraunces (expressive editorial headings, italic emphasis), Manrope (body, navigation and controls). Currently imported from Google Fonts; evaluate self-hosting/next/font later. Use readable responsive sizes, adequate contrast, semantic headings and visible focus.
 
 ## Public experience
-- Header: pill-shaped light navigation, original logo once supplied, accessible Products and Quality & Export menus, search, inquiry count, Contact and Journal; responsive mobile menu.
+- Header: pill-shaped light navigation, original logo once supplied, accessible category-first Products menu (select category to reveal products) and Quality & Export menu, search, inquiry count, Contact and Journal; responsive mobile menu.
 - Home: prominent headline “The taste of Ethiopia, crafted for the world.” Left editorial copy/CTAs, right stable wooden bowl with Shiro, Berbere, Mitmita, chili, chickpeas, herbs, subtle Ethiopian woven textile; separate ingredient layers. Later motion should descend gently with depth and variation without obscuring text. No screenshot background or fake 3D. Use reduced motion/static fallback and user pause.
-- Catalog/detail: authentic consistent 4:3 product photos, dynamic gallery with square thumbs, zoom when available, product information and add-to-inquiry (not retail checkout).
+- Catalog/detail: category cards above the searchable/filterable product grid, all products visible by default; authentic consistent 4:3 product photos, dynamic gallery with square thumbs, zoom when available, product information and add-to-inquiry (not retail checkout).
 - Origins, About, Processing & Packaging, Quality, Global Markets, Partnership, Journal/article, Contact: distinctive editorial sections, light backgrounds, natural photography and purposeful CTAs. Actual processing, destinations and certificates require company confirmation.
 - Quote: three-step current preview (products/quantities/units/packaging, buyer details, review). Keep honest non-submitting state until secure backend.
 - Footer: cream, organized navigation, products, export links; only verified contacts and social URLs.

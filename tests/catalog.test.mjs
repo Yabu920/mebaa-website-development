@@ -3,7 +3,7 @@ import test from 'node:test'
 import { articles, companyProfile, products } from '../lib/content.ts'
 import { addInquiryProduct, handleInquiryStorageEvent, readInquiryBasket, validateInquiryItems, writeInquiryBasket, parseInquiryQuantity, MAX_INQUIRY_QUANTITY } from '../lib/inquiry-basket.ts'
 import { isApprovedMedia, mediaForFailureLevel, suppliedMediaReferences, getPrimaryProductImage, getJournalAsset } from '../lib/media.ts'
-import { PRODUCT_CATEGORIES, categoryForQuery, categoryHref, categoryMatches } from '../lib/categories.ts'
+import { PRODUCT_CATEGORIES, categoryForQuery, categoryHref, categoryMatches, groupPublishedProducts } from '../lib/categories.ts'
 import { validateBuyer, requiredBuyerFields } from '../lib/rfq.ts'
 import { focusTrapTarget, galleryImageCount, galleryKeyboardAction, nextGalleryIndex } from '../lib/gallery.ts'
 
@@ -204,4 +204,19 @@ test('corrupt stored data does not resurrect stale basket and unrelated storage 
     values.set('mebaa-inquiry-basket-v1', '{bad')
     assert.deepEqual(readInquiryBasket(), [])
   } finally { delete globalThis.window }
+})
+
+test('category groups expose only published products and preserve category query links', () => {
+  const groups = groupPublishedProducts([...products, { ...products[0], slug: 'draft-example', status: 'draft' }])
+  assert.deepEqual(groups.map(({ id, products: items }) => [id, items.length]), [
+    ['spice-blends', 2], ['flours-pulses', 3], ['herbs-spices', 3],
+  ])
+  assert.deepEqual(groups[0].products.map((item) => item.slug), ['berbere', 'mitmita'])
+  assert.deepEqual(groups[1].products.map((item) => item.slug), ['shiro', 'bula', 'besso'])
+  assert.deepEqual(groups[2].products.map((item) => item.slug), ['koseret-powder', 'senafich', 'abish'])
+  for (const group of groups) {
+    assert.equal(categoryForQuery(new URL(categoryHref(group.id), 'https://example.test').searchParams.get('category')), group.id)
+    assert.ok(group.products.every((item) => item.status === 'published'))
+  }
+  assert.equal(new Set(groups.flatMap((group) => group.products.map((item) => item.slug))).size, 8)
 })

@@ -2,20 +2,20 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { handleInquiryStorageEvent, readInquiryBasket } from '@/lib/inquiry-basket'
-import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronDown, Globe2, Image as ImageIcon, Leaf, Menu, Mountain, Search, ShoppingBag, X } from 'lucide-react'
+import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, Flame, Globe2, Image as ImageIcon, Leaf, Menu, Mountain, Search, ShoppingBag, Sprout, Wheat, X } from 'lucide-react'
 import { companyProfile, publishedProducts } from '@/lib/content'
-import { categoryHref } from '@/lib/categories'
+import { categoryHref, groupPublishedProducts, type CollectionCategoryId } from '@/lib/categories'
 import { mediaAssets, isApprovedMedia, mediaForFailureLevel, type MediaAsset } from '@/lib/media'
 import Image from 'next/image'
 
 const qualityLinks = [
-  { label: 'Processing & Packaging', href: '/processing-packaging', note: 'How we prepare for export conversations' },
-  { label: 'Quality & Safety', href: '/quality', note: 'Discuss current product requirements' },
-  { label: 'Global Markets', href: '/global-markets', note: 'Explore buyer and market inquiries' },
-  { label: 'Partnership', href: '/partnership', note: 'Start a business conversation' },
+  { label: 'Processing & Packaging', href: '/processing-packaging', note: 'Processing and packaging information' },
+  { label: 'Quality & Safety', href: '/quality', note: 'Product quality and safety information' },
+  { label: 'Global Markets', href: '/global-markets', note: 'International markets and logistics' },
+  { label: 'Partnership', href: '/partnership', note: 'Connect with MEBAA' },
 ]
 
 function isActive(pathname: string, href: string) {
@@ -39,19 +39,53 @@ export function BrandMark({ compact = false, className = '' }: { compact?: boole
 type MenuState = { openMenu: string | null; setOpenMenu: (menu: string | null) => void }
 type DropdownProps = MenuState & { pathname: string; mobile?: boolean }
 
+const categoryIcons = { 'spice-blends': Flame, 'flours-pulses': Wheat, 'herbs-spices': Sprout }
+
+function ProductMenuContent({ mobile, close }: { mobile: boolean; close: () => void }) {
+  const [selected, setSelected] = useState<CollectionCategoryId | null>(null)
+  const panelId = useId()
+  const groups = groupPublishedProducts(publishedProducts).filter((category) => category.products.length > 0)
+  const active = groups.find((category) => category.id === selected)
+  const productLinks = (group: (typeof groups)[number]) => (
+    <div className="category-menu-products">
+      {group.products.map((product) => <Link href={`/products/${product.slug}`} key={product.slug} onClick={close}>
+        <span className="mega-product-dot" style={{ backgroundColor: product.color }} aria-hidden="true" />
+        <span className="category-menu-copy"><b>{product.name}</b><small>{product.descriptor}</small></span><ArrowRight aria-hidden="true" />
+      </Link>)}
+      <Link className="category-view-all" href={categoryHref(group.id)} onClick={close}>View all in this category <ArrowUpRight aria-hidden="true" /></Link>
+    </div>
+  )
+  return <div className="mega-menu product-mega">
+    <div className="mega-heading"><span>THE COLLECTION</span><Link href="/products" onClick={close}>Browse all products <ArrowUpRight aria-hidden="true" /></Link></div>
+    <div className="category-mega-layout">
+      <div className="category-menu-list" aria-label="Product categories">
+        {groups.map((group) => {
+          const Icon = categoryIcons[group.id]
+          const expanded = group.id === selected
+          const targetId = mobile ? `${panelId}-${group.id}` : panelId
+          return <div key={group.id} className="category-menu-group">
+            <button type="button" className={`category-menu-button${expanded ? ' category-menu-active' : ''}`} aria-expanded={expanded} aria-controls={targetId} onClick={() => setSelected(expanded ? null : group.id)}>
+              <Icon aria-hidden="true" /><span className="category-menu-copy"><b>{group.label}</b><small>{group.products.length} {group.products.length === 1 ? 'product' : 'products'}</small></span><ChevronRight className="category-menu-chevron" aria-hidden="true" />
+            </button>
+            {mobile && <div id={targetId} hidden={!expanded}>{expanded && productLinks(group)}</div>}
+          </div>
+        })}
+      </div>
+      {!mobile && <div className="category-menu-panel" id={panelId}>
+        {active ? <><h3>{active.label}</h3>{productLinks(active)}</> : <div className="category-menu-intro"><h3>Explore by category</h3><p>Select a category to discover its products.</p></div>}
+      </div>}
+    </div>
+  </div>
+}
+
 function ProductMenu({ pathname, mobile = false, openMenu, setOpenMenu }: DropdownProps) {
   const isOpen = openMenu === 'products'
   return (
     <details className={`nav-dropdown ${mobile ? 'mobile-submenu' : ''}`} open={isOpen}>
-      <summary onClick={(event) => { event.preventDefault(); setOpenMenu(isOpen ? null : 'products') }} className={isActive(pathname, '/products') ? 'nav-active' : undefined} aria-current={isActive(pathname, '/products') ? 'page' : undefined} aria-expanded={isOpen} aria-label="Open product categories">
+      <summary onClick={(event) => { event.preventDefault(); setOpenMenu(isOpen ? null : 'products') }} className={isActive(pathname, '/products') ? 'nav-active' : undefined} aria-current={isActive(pathname, '/products') ? 'page' : undefined} aria-expanded={isOpen} aria-label="Products categories">
         Products <ChevronDown aria-hidden="true" />
       </summary>
-      <div className="mega-menu product-mega">
-        <div className="mega-heading"><span>THE COLLECTION</span><Link href="/products" onClick={() => setOpenMenu(null)}>Browse all products <ArrowUpRight /></Link></div>
-        <div className="mega-product-grid">
-          {publishedProducts.map((product) => <Link href={`/products/${product.slug}`} key={product.slug} onClick={() => setOpenMenu(null)}><span className="mega-product-dot" style={{ backgroundColor: product.color }} /><span><b>{product.name}</b><small>{product.category}</small></span><ArrowRight /></Link>)}
-        </div>
-      </div>
+      {isOpen && <ProductMenuContent mobile={mobile} close={() => setOpenMenu(null)} />}
     </details>
   )
 }
@@ -64,7 +98,7 @@ function QualityMenu({ pathname, mobile = false, openMenu, setOpenMenu }: Dropdo
       <summary onClick={(event) => { event.preventDefault(); setOpenMenu(isOpen ? null : 'quality') }} className={active ? 'nav-active' : undefined} aria-current={active ? 'page' : undefined} aria-expanded={isOpen}>Quality &amp; Export <ChevronDown aria-hidden="true" /></summary>
       <div className="mega-menu quality-mega">
         <span className="mega-kicker">FROM PREPARATION TO PARTNERSHIP</span>
-        {qualityLinks.map((item) => <Link href={item.href} key={item.href} onClick={() => setOpenMenu(null)}><b>{item.label}</b><small>{item.note}</small><ArrowRight /></Link>)}
+        {qualityLinks.map((item) => <Link href={item.href} key={item.href} onClick={() => setOpenMenu(null)}><span className="quality-menu-copy"><b>{item.label}</b><small>{item.note}</small></span><ArrowRight aria-hidden="true" /></Link>)}
       </div>
     </details>
   )
@@ -126,7 +160,7 @@ export function Header() {
         <Link href="/contact" className={isActive(pathname, '/contact') ? 'nav-active' : undefined} aria-current={isActive(pathname, '/contact') ? 'page' : undefined}>Contact</Link>
       </nav>
       <div className="header-actions"><button ref={searchTriggerRef} type="button" className="icon-link" aria-label="Search products" aria-expanded={searchOpen} aria-controls="header-product-search" onClick={() => { const nextOpen = !searchOpen; setSearchOpen(nextOpen); if (nextOpen) { setMobileOpen(false); setOpenMenu(null) } setQuery(''); setActiveResult(0) }}><Search /></button><Link href="/request-quote" className="icon-link inquiry-basket-link" aria-label={`Product inquiry basket, ${inquiryCount} items`}><ShoppingBag />{inquiryCount > 0 && <span className="inquiry-count">{inquiryCount}</span>}</Link><Link href="/request-quote" className="button button-rust header-quote">Request a Quote <ArrowRight /></Link></div>
-      <details className="mobile-menu" open={mobileOpen}><summary ref={mobileMenuTriggerRef} aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={mobileOpen} onClick={(event) => { event.preventDefault(); setMobileOpen(!mobileOpen); setOpenMenu(null); if (!mobileOpen) setSearchOpen(false) }}><Menu className="menu-open-icon" /><X className="menu-close-icon" /></summary><nav aria-label="Mobile navigation" onClick={(event) => { if ((event.target as HTMLElement).closest('a')) closeNavigation() }}>
+      <details className="mobile-menu" open={mobileOpen}><summary ref={mobileMenuTriggerRef} aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={mobileOpen} onClick={(event) => { event.preventDefault(); setMobileOpen(!mobileOpen); setOpenMenu(null); if (!mobileOpen) setSearchOpen(false) }}><Menu className="menu-open-icon" /><X className="menu-close-icon" /></summary><nav aria-label="Mobile navigation" onClick={(event) => { if (event.target instanceof Element && event.target.closest('a')) closeNavigation() }}>
         <Link href="/" className={isActive(pathname, '/') ? 'mobile-active' : undefined}>Home</Link><ProductMenu pathname={pathname} mobile openMenu={openMenu} setOpenMenu={(menu) => { setOpenMenu(menu); if (menu) setSearchOpen(false) }} /><Link href="/our-origins" className={isActive(pathname, '/our-origins') ? 'mobile-active' : undefined}>Our Origins</Link><QualityMenu pathname={pathname} mobile openMenu={openMenu} setOpenMenu={(menu) => { setOpenMenu(menu); if (menu) setSearchOpen(false) }} /><Link href="/about" className={isActive(pathname, '/about') ? 'mobile-active' : undefined}>About Us</Link><Link href="/journal" className={isActive(pathname, '/journal') ? 'mobile-active' : undefined}>Journal</Link><Link href="/contact" className={isActive(pathname, '/contact') ? 'mobile-active' : undefined}>Contact</Link><Link href="/products" onClick={closeNavigation}>Search products</Link><Link href="/request-quote" className="button button-rust">Request a Quote ({inquiryCount}) <ArrowRight /></Link>
       </nav></details>
       {searchOpen && <div className="header-search" id="header-product-search" ref={searchPanelRef} role="search"><label htmlFor="site-product-search">Search products</label><div><Search aria-hidden="true" /><input id="site-product-search" type="search" role="combobox" aria-autocomplete="list" aria-expanded={Boolean(query.trim())} autoComplete="off" autoFocus value={query} aria-controls="site-search-results" aria-activedescendant={results[activeResult] ? `search-result-${results[activeResult].slug}` : undefined} onChange={(event) => { setQuery(event.target.value); setActiveResult(0) }} onKeyDown={(event) => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if (event.key === 'ArrowDown' && results.length) { event.preventDefault(); setActiveResult((index) => (index + 1) % results.length) } else if (event.key === 'ArrowUp' && results.length) { event.preventDefault(); setActiveResult((index) => (index - 1 + results.length) % results.length) } else if (event.key === 'Enter') { event.preventDefault(); const product = results[activeResult]; if (product) { router.push(`/products/${product.slug}`); setSearchOpen(false); searchTriggerRef.current?.focus() } } }} placeholder="Try Berbere or spice blends" /><button type="button" aria-label="Close search" onClick={() => { setSearchOpen(false); searchTriggerRef.current?.focus() }}><X /></button></div>{query.trim() && <ul id="site-search-results" role="listbox" aria-label="Product search results">{results.length ? results.map((product, index) => <li role="presentation" key={product.slug}><Link id={`search-result-${product.slug}`} role="option" aria-selected={index === activeResult} tabIndex={-1} href={`/products/${product.slug}`} onClick={() => { setSearchOpen(false); searchTriggerRef.current?.focus() }}>{product.name}<small>{product.category} · {product.descriptor}</small></Link></li>) : <li className="search-empty">No products match “{query}”.</li>}</ul>}{query.trim() && <Link className="search-view-all" href={`/products?q=${encodeURIComponent(query.trim())}`} onClick={() => setSearchOpen(false)}>View all results <ArrowUpRight /></Link>}</div>}
@@ -139,7 +173,7 @@ export function Footer() {
     <div className="footer-main">
       <div className="footer-brand-column"><BrandMark compact /><p>MEBAA General Trading PLC is an Ethiopian exporter of processed foods and spices, sharing authentic flavors with international buyers.</p><Link href="/partnership" className="footer-contact-link">Discuss a partnership <ArrowUpRight /></Link></div>
       <div className="footer-link-column"><h2>Quick links</h2><Link href="/about">About MEBAA</Link><Link href="/our-origins">Our Origins</Link><Link href="/journal">Journal</Link><Link href="/contact">Contact</Link></div>
-      <div className="footer-link-column"><h2>Products</h2><Link href="/products">All products</Link><Link href={categoryHref('spice-blends')}>Spice blends</Link><Link href={categoryHref('flours-pulses')}>Flours &amp; pulses</Link><Link href={categoryHref('herbs-spices')}>Herbs &amp; spices</Link></div>
+      <div className="footer-link-column"><h2>Products</h2><Link href="/products">All products</Link>{groupPublishedProducts(publishedProducts).filter((category) => category.products.length > 0).map((category) => <Link key={category.id} href={categoryHref(category.id)}>{category.label}</Link>)}</div>
       <div className="footer-link-column"><h2>Export &amp; quality</h2><Link href="/processing-packaging">Processing &amp; Packaging</Link><Link href="/quality">Quality &amp; Food Safety</Link><Link href="/global-markets">Global Markets</Link><Link href="/partnership">Become a Partner</Link></div>
       {(companyProfile.contact || companyProfile.social?.length) && <div className="footer-link-column footer-verified-links">{companyProfile.contact && <><h2>Contact</h2>{companyProfile.contact.email && <a href={`mailto:${companyProfile.contact.email}`}>{companyProfile.contact.email}</a>}{companyProfile.contact.phone && <a href={`tel:${companyProfile.contact.phone}`}>{companyProfile.contact.phone}</a>}{companyProfile.contact.address && <p>{companyProfile.contact.address}</p>}</>}{companyProfile.social?.length ? <><h2>Follow MEBAA</h2>{companyProfile.social.map((item) => <a href={item.href} key={item.label} target="_blank" rel="noreferrer">{item.label}</a>)}</> : null}</div>}
     </div>
