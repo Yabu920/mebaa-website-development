@@ -6,15 +6,17 @@ import { heroIngredientAssets, mediaAssets, heroEditorialPhoto, productPhotoAsse
 import { HeroMedia } from '@/components/hero-media'
 import { selectHeroPhotos, selectHeroMotion } from '@/lib/hero'
 import { JournalMedia } from '@/components/journal-media'
+import { ManagedHeading,ManagedSections } from '@/components/managed-page-content'
+import type { PublicPage } from '@/lib/cms/pages-db'
 import { ProductVisual } from '@/components/product-visual'
 
 
-export function HomePage({catalog: publishedProducts}:{catalog:readonly Product[]}) {
+export function HomePage({catalog: publishedProducts,page}:{catalog:readonly Product[];page?:PublicPage|null}) {
   const heroPhotos = selectHeroPhotos(productPhotoAssets).flatMap(photo=>{const product=publishedProducts.find(p=>p.slug===photo.key);return product?[{...photo,label:product.name}]:[]})
   const heroMotion = selectHeroMotion(heroIngredientAssets, heroPhotos)
   return <main>
     <section className="hero-shell hero-composed">
-      <div className="hero-copy"><SectionEyebrow>ETHIOPIAN FOODS &amp; SPICES</SectionEyebrow><h1>The taste of<br />Ethiopia, <em>crafted</em><br /><em>for the world</em></h1><p>Explore Ethiopian processed foods and spices. Product details and export requirements are confirmed for each inquiry.</p><div className="hero-buttons"><ArrowLink href="/products">Explore Our Products</ArrowLink><Link href="/partnership" className="button button-outline">Partner With Us</Link></div><FeatureStrip /></div>
+      <div className="hero-copy"><SectionEyebrow>{page?.content.eyebrow||'ETHIOPIAN FOODS & SPICES'}</SectionEyebrow><h1><ManagedHeading content={page?.content} fallback={<>The taste of<br />Ethiopia, <em>crafted</em><br /><em>for the world</em></>}/></h1><p>{page?.content.description||'Explore Ethiopian processed foods and spices. Product details and export requirements are confirmed for each inquiry.'}</p><div className="hero-buttons"><ArrowLink href="/products">Explore Our Products</ArrowLink><Link href="/partnership" className="button button-outline">Partner With Us</Link></div><FeatureStrip /></div>
       <HeroMedia asset={mediaAssets['hero-bowl']} editorialPhoto={heroEditorialPhoto} photos={heroPhotos} motion={heroMotion} />
       <TextileEdge />
     </section>
@@ -30,5 +32,6 @@ export function HomePage({catalog: publishedProducts}:{catalog:readonly Product[
     <section className="home-buyer-guide"><div className="home-buyer-heading"><SectionEyebrow>FOR BUYERS &amp; PARTNERS</SectionEyebrow><h2>A useful inquiry<br /><em>starts with context.</em></h2><p>Product availability, packaging, and export documentation are confirmed directly. These details help focus the conversation.</p><Link href="/request-quote" className="text-link">Prepare an inquiry <ArrowRight /></Link></div><div className="home-buyer-list"><article><span>01</span><div><b>Products of interest</b><small>Tell us which products you would like to discuss.</small></div></article><article><span>02</span><div><b>Destination market</b><small>Share the country or region for your inquiry.</small></div></article><article><span>03</span><div><b>Buyer requirements</b><small>Include volumes, formats, or documents you need to review.</small></div></article></div></section>
     <section className="home-faq"><div><SectionEyebrow>COMMON QUESTIONS</SectionEyebrow><h2>Before you <em>reach out.</em></h2></div><div className="faq-list"><details><summary>Can I find current product specifications here?<span aria-hidden="true">+</span></summary><p>No. Product specifications, packaging, and availability are confirmed directly for each inquiry.</p></details><details><summary>Which export markets does MEBAA serve?<span aria-hidden="true">+</span></summary><p>Destination coverage is not published in this preview. Contact MEBAA with your market so current information can be discussed.</p></details><details><summary>Can I submit an inquiry through this website?<span aria-hidden="true">+</span></summary><p>You can prepare, review, copy or download a draft. The forms do not send or store submissions on a MEBAA server yet.</p></details></div></section>
     <section className="closing-cta"><span>AUTHENTIC ETHIOPIAN FLAVORS</span><h2>Let’s bring something<br /><em>remarkable to the table.</em></h2><Link href="/request-quote" className="button button-rust">Request a Quote <ArrowRight /></Link></section>
+    <ManagedSections page={page}/>
   </main>
 }

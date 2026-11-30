@@ -29,10 +29,10 @@ function allowed(db:DatabaseSync,actor:AdminUser,ownerOnly=false) {
 // Upgrade existing development DB in place; never publish existing edited drafts implicitly.
 export function migrateCatalog(db:DatabaseSync, baseline:readonly Product[]) {
   const version=Number(db.prepare('PRAGMA user_version').get()?.user_version)
-  if(version===2||version===3)return
+  if(version===2||version===3||version===4)return
   transaction(db,()=>{
     const current=Number(db.prepare('PRAGMA user_version').get()?.user_version)
-    if(current===2||current===3)return
+    if(current===2||current===3||current===4)return
     if(current!==1)throw new Error('Expected CMS schema v1')
     db.exec(`ALTER TABLE product_drafts ADD COLUMN archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0,1));
       CREATE TABLE published_products (

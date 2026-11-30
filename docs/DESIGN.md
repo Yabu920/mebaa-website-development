@@ -44,3 +44,6 @@ Original procedural WebGL wooden platter and spice bowl illustration with fallin
 
 ### Spatial visual and motion update
 Use the approved hero plus short entrance motion, a rotating schematic globe with Ethiopia as origin (no shipping-route claims), a branded kraft carton CSS 3D concept with six faces and independent rotation controls, and subtle one-shot public section reveals. Keep existing editorial photographs, respect reduced motion and visibility, and leave page content available without animation. The carton is illustrative, not final production artwork.
+
+### Page builder v1
+Optional introduction text overrides preserve original typography and layout. Additional typed blocks render below original content using existing light palette, accessible headings, responsive media and internal CTA links; no arbitrary HTML, scripts or unsupported external links.

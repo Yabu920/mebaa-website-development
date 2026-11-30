@@ -12,7 +12,7 @@ export type StoredMedia=MediaFormat & {id:string;label:string;size:number}
 const version=(db:DatabaseSync)=>Number(db.prepare('PRAGMA user_version').get()?.user_version)
 export const hasMediaSchema=(db:DatabaseSync)=>version(db)>=3
 export function migrateMedia(db:DatabaseSync){
-  if(version(db)===3)return
+  if(version(db)===3||version(db)===4)return
   db.exec('BEGIN IMMEDIATE')
   try{
     if(version(db)===2){
@@ -20,7 +20,7 @@ export function migrateMedia(db:DatabaseSync){
         CREATE TABLE draft_media(slug TEXT NOT NULL REFERENCES product_drafts(slug),kind TEXT NOT NULL CHECK(kind IN ('image','video')),media_id TEXT NOT NULL REFERENCES cms_media(id),PRIMARY KEY(slug,kind));
         CREATE TABLE live_media(slug TEXT NOT NULL REFERENCES published_products(slug) ON DELETE CASCADE,kind TEXT NOT NULL CHECK(kind IN ('image','video')),media_id TEXT NOT NULL REFERENCES cms_media(id),PRIMARY KEY(slug,kind));
         PRAGMA user_version=3;`)
-    }else if(version(db)!==3)throw new Error('Unexpected media schema version')
+    }else if(version(db)!==3&&version(db)!==4)throw new Error('Unexpected media schema version')
     db.exec('COMMIT')
   }catch(error){db.exec('ROLLBACK');throw error}
 }
@@ -112,7 +112,8 @@ export function changeDraftMedia(db:DatabaseSync,actor:AdminUser,input:MediaChan
 }
 export function readMedia(db:DatabaseSync,id:string,ext:string,preview:boolean){
   if(!/^[a-f0-9-]{36}$/.test(id)||!['png','jpg','webp','mp4','webm'].includes(ext))return undefined
-  const row=db.prepare('SELECT '+columns+',m.bytes FROM cms_media m WHERE m.id=? AND m.ext=?'+(preview?'':' AND EXISTS(SELECT 1 FROM live_media l JOIN product_drafts d ON d.slug=l.slug WHERE l.media_id=m.id AND d.archived=0)')).get(id,ext)
+  const publicAccess='EXISTS(SELECT 1 FROM live_media l JOIN product_drafts d ON d.slug=l.slug WHERE l.media_id=m.id AND d.archived=0)'+(version(db)>=4?' OR EXISTS(SELECT 1 FROM page_live_media p WHERE p.media_id=m.id)':'')
+  const row=db.prepare('SELECT '+columns+',m.bytes FROM cms_media m WHERE m.id=? AND m.ext=?'+(preview?'':' AND ('+publicAccess+')')).get(id,ext)
   return row as unknown as (StoredMedia & {bytes:Uint8Array})|undefined
 }
 export function parseRange(range:string|null,size:number):[number,number]|null{

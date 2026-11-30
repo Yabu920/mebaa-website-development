@@ -10,6 +10,7 @@ import { AddToInquiry } from '@/components/add-to-inquiry'
 import { ProductInquiry } from '@/components/product-inquiry'
 import { ProductCatalog } from '@/components/product-catalog'
 import { articles } from '@/lib/content'
+import { loadPublicPage } from '@/lib/cms/public-pages'
 import { loadPublicCatalog } from '@/lib/cms/public-catalog'
 import { editorialAssets, mediaAssets, getPrimaryProductImage } from '@/lib/media'
 import { JournalMedia } from '@/components/journal-media'
@@ -102,13 +103,13 @@ export default async function RoutePage({ params }: Props) {
     if (slug === 'login' && segments.length === 2) return <AdminLogin />
     return notFound()
   }
-  if (section === 'our-origins' && segments.length === 1) return <OriginsPage />
-  if (section === 'about' && segments.length === 1) return <AboutPage />
-  if (section === 'processing-packaging' && segments.length === 1) return <ProcessingPage />
-  if (section === 'quality' && segments.length === 1) return <QualityPage />
-  if (section === 'global-markets' && segments.length === 1) return <GlobalMarketsPage />
-  if (section === 'partnership' && segments.length === 1) return <PartnershipPage />
-  if (section === 'contact' && segments.length === 1) return <ContactPage />
+  if (section === 'our-origins' && segments.length === 1) return <OriginsPage page={await loadPublicPage('our-origins')} />
+  if (section === 'about' && segments.length === 1) return <AboutPage page={await loadPublicPage('about')} />
+  if (section === 'processing-packaging' && segments.length === 1) return <ProcessingPage page={await loadPublicPage('processing-packaging')} />
+  if (section === 'quality' && segments.length === 1) return <QualityPage page={await loadPublicPage('quality')} />
+  if (section === 'global-markets' && segments.length === 1) return <GlobalMarketsPage page={await loadPublicPage('global-markets')} />
+  if (section === 'partnership' && segments.length === 1) return <PartnershipPage page={await loadPublicPage('partnership')} />
+  if (section === 'contact' && segments.length === 1) return <ContactPage page={await loadPublicPage('contact')} />
   if (section === 'privacy' && segments.length === 1) return <LegalPage kind="privacy" />
   if (section === 'terms' && segments.length === 1) return <LegalPage kind="terms" />
   return notFound()

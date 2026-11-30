@@ -43,3 +43,5 @@ Phase 5A: real local SQLite development database, owner login, protected dashboa
 Phase 5B.1: local catalog CRUD (archive instead of irreversible delete), separate owner publishing, existing category assignment, v2 migration. Follow with safe media upload and category definition management. Production persistence, CMS pages and inquiries remain outstanding.
 
 Phase 5B.2 local product media: computer upload, reusable media library, single replacement product photo and video, separate draft/live references, bounded media serving, schema v3. Multi-image editing, general site media slots and production storage remain pending.
+
+Phase 5C.1: typed content builder for eight existing pages, separate publication, media library references and original page restore. Existing layout blocks remain fixed; full original section editing, direct site media upload, journal and localization remain future work.
