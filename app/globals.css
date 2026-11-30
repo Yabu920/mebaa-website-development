@@ -838,3 +838,25 @@
   .product-card:hover .product-art img,.journal-card:hover .photo-placeholder img { transform: scale(1.035); }
 }
 @media(prefers-reduced-motion:reduce) { .mebaa-reveal,.hero-composed .hero-copy,.hero-composed .hero-visual { animation: none!important; } }
+
+/* Buyer workflow: accessible review and local export. */
+.buyer-fields .contact-field-label { display:block; color:var(--ink); font-size:13px; }
+.buyer-fields .contact-field-label>span { color:var(--rust); }
+.contact-form-heading { font-family:'Fraunces',Georgia,serif; font-size:clamp(23px,3vw,34px); font-weight:600; line-height:1.2; margin:14px 0; }
+.contact-inquiry-form>.button { margin-top:18px; }
+.contact-inquiry-form [aria-invalid="true"] { border-color:#a84225; }
+.contact-review { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:20px 0; }
+.contact-review>div { padding:14px; border-radius:10px; background:#f0e7d8; min-width:0; }
+.contact-review>div:last-child { grid-column:1/-1; }
+.contact-review dt { font-weight:800; font-size:12px; color:var(--olive); }
+.contact-review dd { margin:5px 0 0; font-size:14px; color:var(--ink); overflow-wrap:anywhere; white-space:pre-wrap; }
+.brief-actions { margin:20px 0; padding:16px; border:1px solid #dfd1bd; border-radius:12px; background:#fffaf2; }
+.brief-action-buttons { display:flex; gap:10px; flex-wrap:wrap; }
+.brief-action-buttons .button { min-height:44px; }
+.brief-status { font-size:13px; color:var(--ink); font-weight:700; margin:8px 0; }
+.brief-status:empty { margin:0; }
+.brief-manual { display:grid; gap:6px; font-weight:700; font-size:13px; }
+.brief-manual textarea { width:100%; min-height:120px; resize:vertical; padding:10px; border:1px solid #ded2c0; border-radius:9px; background:#fff; color:var(--ink); }
+.review-section p { font-size:13px; overflow-wrap:anywhere; white-space:pre-wrap; }
+.review-section h3 { font-size:15px; }
+@media(max-width:600px) { .contact-review { grid-template-columns:1fr; } .brief-action-buttons .button { flex:1 1 150px; } .wizard-actions { flex-wrap:wrap; } }

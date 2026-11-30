@@ -35,3 +35,5 @@ Phase 3A/3B progress: interim hero photo composition and CSS-based falling accen
 Phase 3 update: public editorial slots mapped to reviewed open-license photos and credited; an original native WebGL hero scene is implemented, with photographic fallback. Actual browser QA and photorealism review, local caching of external photos, interactive globe and packaging remain release work.
 
 Phase 3C/3D implemented: interactive schematic orthographic globe and six-face CSS 3D carton concept, plus public-page motion. No destination claims or final package specifications. Browser QA and full suite remain release gates; next substantive milestone is completing buyer workflows and secure backend/CMS.
+
+Phase 4 functional draft workflow implemented: validated RFQ/contact/partnership review, copy and text download; shared versioned validation contract and backend design notes. Verified commercial details, real submissions, database/authentication and admin CMS are still pending. See BACKEND_CONTRACT.md before enabling persistence.
