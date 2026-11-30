@@ -37,3 +37,5 @@ Phase 3 update: public editorial slots mapped to reviewed open-license photos an
 Phase 3C/3D implemented: interactive schematic orthographic globe and six-face CSS 3D carton concept, plus public-page motion. No destination claims or final package specifications. Browser QA and full suite remain release gates; next substantive milestone is completing buyer workflows and secure backend/CMS.
 
 Phase 4 functional draft workflow implemented: validated RFQ/contact/partnership review, copy and text download; shared versioned validation contract and backend design notes. Verified commercial details, real submissions, database/authentication and admin CMS are still pending. See BACKEND_CONTRACT.md before enabling persistence.
+
+Phase 5A: real local SQLite development database, owner login, protected dashboard and product draft persistence are implemented. Production provider, secure production identity, public publishing, media, pages, inquiries and remaining modules are next. See LOCAL_CMS.md. Never deploy local dev auth.

@@ -12,3 +12,5 @@ Proposed server boundary: POST /api/inquiries. Do not enable until persistent st
 - publish workflow: draft, review, publish, rollback; public read views exclude drafts and unapproved media. Storage adapter validates media type/size and prevents executable uploads. Audit logs redact personal data and credentials.
 
 Next milestone: select database and hosting target with owner, then implement migrations, authentication, secure API and admin CRUD in a protected development environment. No database provider or credentials have been invented; no live endpoint added. The logical entities are a design proposal, not an implemented schema.
+
+Phase 5A uses local SQLite only as a development foundation, not a production provider selection. Schema includes users, hashed sessions, login throttling, product drafts and audit events. Publishing and inquiry persistence remain disabled. See LOCAL_CMS.md for setup and security constraints.
