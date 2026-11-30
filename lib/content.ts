@@ -1,4 +1,4 @@
-import type { MediaAsset } from '@/lib/media'
+import { productPhotoAssets, type MediaAsset } from './media.ts'
 
 export type MeasurementUnit = 'kg' | 'lb' | 'metric ton'
 export type ProductImage = MediaAsset & { kind: 'product' | 'packaging' | 'ingredient' }
@@ -35,14 +35,14 @@ export type CompanyProfile = {
 export const companyProfile: CompanyProfile = { social: [] }
 
 export const products: Product[] = [
-  { name: 'Berbere', slug: 'berbere', descriptor: 'A classic Ethiopian spice blend', category: 'Spice blends', color: '#b94b20', note: 'Warm, layered and deeply aromatic. A signature blend for traditional Ethiopian cooking.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
-  { name: 'Mitmita', slug: 'mitmita', descriptor: 'Bold and aromatic spice blend', category: 'Spice blends', color: '#c45118', note: 'A vibrant, finely ground blend with a distinctive heat and a bright, fragrant finish.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
-  { name: 'Shiro', slug: 'shiro', descriptor: 'Traditional roasted pulse flour', category: 'Flours & pulses', color: '#d99c32', note: 'A comforting Ethiopian pantry staple, enjoyed in a smooth and savory stew.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
-  { name: 'Bula', slug: 'bula', descriptor: 'Rooted in Ethiopian tradition', category: 'Flours & pulses', color: '#b88545', note: 'A traditional ingredient used in recipes passed down through generations.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
-  { name: 'Besso', slug: 'besso', descriptor: 'Nutty roasted barley flour', category: 'Flours & pulses', color: '#a47542', note: 'Roasted barley flour with a gently nutty character and familiar heritage.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
-  { name: 'Koseret Powder', slug: 'koseret-powder', descriptor: 'Aromatic Ethiopian herb powder', category: 'Herbs', color: '#677c34', note: 'A fragrant herb used to bring a distinct, traditional note to Ethiopian dishes.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
-  { name: 'Senafich', slug: 'senafich', descriptor: 'Traditional Ethiopian mustard powder', category: 'Spices', color: '#c28a12', note: 'A bright, warming spice that brings a lively character to sauces and marinades.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
-  { name: 'Abish', slug: 'abish', descriptor: 'A traditional spice blend', category: 'Spices', color: '#b98538', note: 'A valued Ethiopian ingredient with a gently earthy aroma and comforting flavor.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
+  { name: 'Berbere', slug: 'berbere', images: [productPhotoAssets.berbere], descriptor: 'A classic Ethiopian spice blend', category: 'Spice blends', color: '#b94b20', note: 'Warm, layered and deeply aromatic. A signature blend for traditional Ethiopian cooking.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
+  { name: 'Mitmita', slug: 'mitmita', images: [productPhotoAssets.mitmita], descriptor: 'Bold and aromatic spice blend', category: 'Spice blends', color: '#c45118', note: 'A vibrant, finely ground blend with a distinctive heat and a bright, fragrant finish.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
+  { name: 'Shiro', slug: 'shiro', images: [productPhotoAssets.shiro], descriptor: 'Traditional roasted pulse flour', category: 'Flours & pulses', color: '#d99c32', note: 'A comforting Ethiopian pantry staple, enjoyed in a smooth and savory stew.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
+  { name: 'Bula', slug: 'bula', images: [productPhotoAssets.bula], descriptor: 'Rooted in Ethiopian tradition', category: 'Flours & pulses', color: '#b88545', note: 'A traditional ingredient used in recipes passed down through generations.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
+  { name: 'Besso', slug: 'besso', images: [productPhotoAssets.besso], descriptor: 'Nutty roasted barley flour', category: 'Flours & pulses', color: '#a47542', note: 'Roasted barley flour with a gently nutty character and familiar heritage.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
+  { name: 'Koseret Powder', slug: 'koseret-powder', images: [productPhotoAssets['koseret-powder']], descriptor: 'Aromatic Ethiopian herb powder', category: 'Herbs', color: '#677c34', note: 'A fragrant herb used to bring a distinct, traditional note to Ethiopian dishes.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
+  { name: 'Senafich', slug: 'senafich', images: [productPhotoAssets.senafich], descriptor: 'Traditional Ethiopian mustard powder', category: 'Spices', color: '#c28a12', note: 'A bright, warming spice that brings a lively character to sauces and marinades.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
+  { name: 'Abish', slug: 'abish', images: [productPhotoAssets.abish], descriptor: 'A traditional spice blend', category: 'Spices', color: '#b98538', note: 'A valued Ethiopian ingredient with a gently earthy aroma and comforting flavor.', supportedUnits: ['kg', 'lb', 'metric ton'], status: 'published' },
 ]
 
 export const publishedProducts = products.filter((product) => product.status === 'published')

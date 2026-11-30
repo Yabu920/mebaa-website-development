@@ -28,7 +28,7 @@ export function BrandMark({ compact = false, className = '' }: { compact?: boole
   const logoAsset = mediaForFailureLevel(mediaAssets.branding, logoFailureLevel)
   return (
     <Link href="/" className={`brand ${compact ? 'brand-compact' : ''} ${className}`} aria-label="MEBAA home">
-      {isApprovedMedia(logoAsset) ? <Image className="brand-logo-image" src={logoAsset.src} alt="MEBAA General Trading PLC" width={logoAsset.width} height={logoAsset.height} onError={() => setLogoFailureLevel((level) => Math.min(level + 1, 2))} /> : <span className="brand-leaves" aria-hidden="true"><i /><i /><i /></span>}
+      {isApprovedMedia(logoAsset) ? <Image className="brand-logo-image" src={logoAsset.src} alt={logoAsset.alt} width={logoAsset.width} height={logoAsset.height} sizes="(max-width: 760px) 120px, 156px" onError={() => setLogoFailureLevel((level) => Math.min(level + 1, 2))} /> : <span className="brand-leaves" aria-hidden="true"><i /><i /><i /></span>}
       {!(isApprovedMedia(logoAsset) && logoAsset.includesWordmark) && <span className="brand-copy"><strong>MEBAA</strong><small>GENERAL TRADING PLC</small></span>}
       {!compact && <span className="brand-divider" aria-hidden="true" />}
       {!compact && <span className="brand-tagline">ETHIOPIAN<br />FOODS &amp; SPICES<br />EXPORTER</span>}

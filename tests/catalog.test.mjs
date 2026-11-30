@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import { articles, companyProfile, products } from '../lib/content.ts'
 import { addInquiryProduct, handleInquiryStorageEvent, readInquiryBasket, validateInquiryItems, writeInquiryBasket, parseInquiryQuantity, MAX_INQUIRY_QUANTITY } from '../lib/inquiry-basket.ts'
-import { isApprovedMedia, mediaForFailureLevel, suppliedMediaReferences, getPrimaryProductImage, getJournalAsset } from '../lib/media.ts'
+import { isApprovedMedia, mediaForFailureLevel, suppliedMediaReferences, getPrimaryProductImage, getJournalAsset, mediaAssets } from '../lib/media.ts'
 import { PRODUCT_CATEGORIES, categoryForQuery, categoryHref, categoryMatches, groupPublishedProducts } from '../lib/categories.ts'
 import { validateBuyer, requiredBuyerFields } from '../lib/rfq.ts'
 import { focusTrapTarget, galleryImageCount, galleryKeyboardAction, nextGalleryIndex } from '../lib/gallery.ts'
@@ -37,7 +38,35 @@ test('product model carries validated extensible fields without unsupported clai
     assert.ok(Array.isArray(product.faqs ?? []))
     assert.ok(Array.isArray(product.documents ?? []))
   }
-  assert.deepEqual(companyProfile, {})
+  assert.deepEqual(companyProfile, { social: [] })
+})
+
+test('each product maps to its uploaded PNG with accurate intrinsic dimensions', () => {
+  const files = { abish: 'abish', senafich: 'senafich', 'koseret-powder': 'koseret', bula: 'bula', shiro: 'shiro', mitmita: 'mitmita', berbere: 'berbere', besso: 'besso' }
+  assert.equal(products.length, Object.keys(files).length)
+  for (const product of products) {
+    const image = getPrimaryProductImage(product.images)
+    assert.ok(image, `missing approved photo for ${product.slug}`)
+    assert.equal(image.src, `/media/products/${files[product.slug]}.png`)
+    const bytes = readFileSync(new URL(`../public${image.src}`, import.meta.url))
+    assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
+    assert.equal(bytes.readUInt32BE(16), image.width)
+    assert.equal(bytes.readUInt32BE(20), image.height)
+    assert.ok(image.alt.includes(product.name.split(' ')[0]))
+    assert.ok(!suppliedMediaReferences.some((reference) => reference.src === image.src))
+  }
+})
+
+test('original logo is a transparent full wordmark used for branding and icons', () => {
+  const logo = mediaAssets.branding
+  assert.ok(isApprovedMedia(logo))
+  assert.equal(logo.src, '/media/branding/mebaa-logo.png')
+  assert.equal(logo.includesWordmark, true)
+  assert.equal(mediaAssets.favicon, logo)
+  const bytes = readFileSync(new URL(`../public${logo.src}`, import.meta.url))
+  assert.equal(bytes.readUInt32BE(16), logo.width)
+  assert.equal(bytes.readUInt32BE(20), logo.height)
+  assert.equal(bytes[25], 6, 'logo PNG must retain an alpha channel')
 })
 
 test('media approval requires a documented source, license, owner or credit, alt text, dimensions, focal point, and explicit approval', () => {

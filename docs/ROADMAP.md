@@ -11,6 +11,8 @@
 3. Harden media validation and allowed host/path policy, square thumbnails and primary photo selection; test approved, pending, broken and fallback media. Ensure independent ingredient slots and full-logo rendering work. Consolidate conflicting CSS in touched sections without redesign.
 4. Obtain original logo and rights-cleared images, verify manifest, store in approved location, populate slots and compare screenshots. No new v0 credits required. Keep missing assets honest.
 
+2026-11-30 progress: the owner's uploaded transparent logo and eight primary product PNGs are integrated at canonical local paths, with measured metadata and asset regression coverage. Hero, separate ingredient, editorial, packaging and journal assets remain pending. Responsive screenshot verification is still limited by browser availability; this update does not mark all Phase 2C/release gates complete.
+
 ## Phase 3 — advanced motion
 Implement actual layered falling ingredients, realistic models where licensed, lightweight interactive globe and packaging/360 views only where suitable assets exist. Profile mobile performance; reduced motion, pause, offscreen suspension, static fallback and progressive loading. Do not claim working 3D from CSS-only treatment.
 

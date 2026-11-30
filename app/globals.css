@@ -517,6 +517,12 @@
 .gallery-main-static{cursor:default}
 @media(max-width:760px){.hero-shell{min-height:clamp(760px,100svh,900px)}.brand-logo-image{max-width:135px;max-height:42px}}
 
+/* Original full-wordmark logo: preserve its 3:1 ratio and footer legibility. */
+.brand-logo-image{width:clamp(114px,12vw,156px);height:auto;max-width:156px;max-height:none}
+.brand-compact .brand-logo-image{width:138px;max-width:138px;max-height:none}
+.site-footer .brand-logo-image{padding:7px 10px;border-radius:8px;background:#fff;box-sizing:content-box}
+@media(max-width:760px){.brand-logo-image{width:120px;max-width:120px;max-height:none}}
+
 /* Phase 2C.1 — category-first navigation and catalog, aligned contact fields. */
 .category-mega-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;padding-top:12px}
 .category-menu-list{display:grid;align-content:start;gap:5px;min-width:0}

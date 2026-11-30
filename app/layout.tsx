@@ -4,17 +4,19 @@ import { SiteShell } from '@/components/site-shell'
 import { isApprovedMedia, mediaAssets } from '@/lib/media'
 import './globals.css'
 
+const shareAsset = [mediaAssets['hero-bowl'], mediaAssets.branding].find(isApprovedMedia)
+
 export const metadata: Metadata = {
   title: { default: 'MEBAA | Ethiopian Foods & Spices', template: '%s | MEBAA' },
   description: 'MEBAA General Trading PLC brings authentic Ethiopian processed foods and spices to international markets.',
-  generator: 'v0.app',
   keywords: ['Ethiopian foods', 'Ethiopian spices', 'Berbere', 'Shiro', 'MEBAA'],
   openGraph: {
     title: 'MEBAA | Ethiopian Foods & Spices',
     description: 'The taste of Ethiopia, crafted for the world.',
     type: 'website',
-    images: isApprovedMedia(mediaAssets['hero-bowl']) ? [{ url: mediaAssets['hero-bowl'].src, width: mediaAssets['hero-bowl'].width, height: mediaAssets['hero-bowl'].height, alt: mediaAssets['hero-bowl'].alt }] : undefined,
+    images: shareAsset ? [{ url: shareAsset.src, width: shareAsset.width, height: shareAsset.height, alt: shareAsset.alt }] : undefined,
   },
+  twitter: { card: 'summary_large_image', images: shareAsset ? [{ url: shareAsset.src, alt: shareAsset.alt }] : undefined },
   icons: { icon: isApprovedMedia(mediaAssets.favicon) ? mediaAssets.favicon.src : '/icon.svg', apple: isApprovedMedia(mediaAssets.favicon) ? mediaAssets.favicon.src : '/apple-icon.png' },
 }
 

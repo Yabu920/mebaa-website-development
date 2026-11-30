@@ -48,3 +48,14 @@ The six original Codex documentation drafts appear in the owner's local workspac
 ## Photography sourcing — 2026-11-30
 - Reviewed the current media configuration and documented five open-license candidate source pages, recommended uses, limitations, and the priority original-photo capture list in docs/PHOTO_SOURCING.md.
 - All candidates remain pending owner approval; no actual files downloaded, no logo confirmed, no runtime changes or deployment. The first batch requires original branding, hero and eight primary product photographs. Existing placeholders remain. No application tests run because this is documentation-only.
+
+## Uploaded logo and product integration — 2026-11-30
+
+Starting commit: `29a4443` after fetching/fast-forwarding the current feature branch. The owner supplied and authorized the original transparent logo and all eight product PNGs. Canonical files, actual dimensions, checksums, alt text, focal points and authorization are recorded in `ASSET_MANIFEST.md` and `lib/media.ts`. Historical sourcing candidates/reference URLs remain pending.
+
+- The shared BrandMark now renders the complete original logo in the header/footer/admin preview without duplicate CSS mark or wordmark. Responsive sizing preserves its 3:1 ratio; a white backing keeps it readable inside the approved green footer. Root icons and Open Graph/Twitter images use the original logo, and v0 generator metadata was removed.
+- Product records now supply the real photos to homepage featured cards, catalog cards, all eight detail galleries/zoom views and related products. Existing 4:3 card frames, square thumbnail support and Next Image optimization remain. Main/zoom views contain the complete photo without distortion. The inquiry currently has text-only product rows, so no new image row or layout was added.
+- White page canvas, green rounded footer, typography, navigation, product ordering and all business functionality are preserved. Hero/editorial/ingredient/packaging/journal assets remain unsupplied.
+- The baseline test run exposed one stale assertion expecting an empty object after a prior commit added `companyProfile.social: []` (14/15 passed). The assertion now matches the existing empty social configuration, with no invented profiles. Two meaningful regressions verify the exact product/file mappings, file signatures/dimensions and transparent full-wordmark branding (17 tests total).
+- Validation results and browser limits are recorded in the integration entry at the end of `TECHNICAL_AUDIT.md`. Dependencies and lockfile are unchanged. No public deployment or main-branch change.
+- Independently verified locally: frozen install passed; 17/17 repository tests passed; strict typecheck passed; production build passed; all 33 production HTTP/page/asset/optimizer checks passed. Browser connection unavailable. The build still needs a real production metadataBase/domain for absolute social URLs.

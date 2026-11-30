@@ -15,6 +15,37 @@ export type MediaAsset = {
   includesWordmark?: boolean
 }
 
+// Local uploads authorized for website use by the owner on 2026-11-30.
+// This does not approve the older external reference URLs below.
+const uploadedMedia = {
+  source: 'Original file uploaded by the project owner on 2026-11-30',
+  license: 'Website use authorized by the project owner on 2026-11-30',
+  ownershipOrCredit: 'Supplied by MEBAA',
+  storageLocation: 'local',
+  approvalStatus: 'approved',
+} as const
+
+export const mebaaLogo: MediaAsset = {
+  ...uploadedMedia,
+  src: '/media/branding/mebaa-logo.png',
+  alt: 'MEBAA logo with green and orange leaves and the MEBAA wordmark',
+  width: 2172,
+  height: 724,
+  focalPoint: { x: 50, y: 50 },
+  includesWordmark: true,
+}
+
+export const productPhotoAssets = {
+  abish: { ...uploadedMedia, kind: 'product', src: '/media/products/abish.png', width: 1100, height: 1100, alt: 'Golden Abish powder in a wooden bowl beside seeds on a spoon and green leaves', focalPoint: { x: 64, y: 48 } },
+  senafich: { ...uploadedMedia, kind: 'product', src: '/media/products/senafich.png', width: 667, height: 668, alt: 'Senafich mustard powder in a glass bowl with a golden spoon', focalPoint: { x: 50, y: 50 } },
+  'koseret-powder': { ...uploadedMedia, kind: 'product', src: '/media/products/koseret.png', width: 480, height: 320, alt: 'Dried Koseret leaves in a green and red woven basket with loose leaves on a white surface', focalPoint: { x: 50, y: 50 } },
+  bula: { ...uploadedMedia, kind: 'product', src: '/media/products/bula.png', width: 1440, height: 1440, alt: 'White Bula flour in a decorated Ethiopian ceramic bowl on a white background', focalPoint: { x: 50, y: 52 } },
+  shiro: { ...uploadedMedia, kind: 'product', src: '/media/products/shiro.png', width: 1667, height: 1667, alt: 'Shiro flour in a ceramic bowl with chickpeas, garlic and a wooden spoon on a wooden table', focalPoint: { x: 50, y: 60 } },
+  mitmita: { ...uploadedMedia, kind: 'product', src: '/media/products/mitmita.png', width: 480, height: 534, alt: 'Bright orange-red Mitmita spice in a blue-rimmed bowl beside peppercorns', focalPoint: { x: 67, y: 49 } },
+  berbere: { ...uploadedMedia, kind: 'product', src: '/media/products/berbere.png', width: 800, height: 800, alt: 'Red Berbere spice in a carved ceramic bowl with a wooden spoon and woven cloth', focalPoint: { x: 50, y: 50 } },
+  besso: { ...uploadedMedia, kind: 'product', src: '/media/products/besso.png', width: 2048, height: 2048, alt: 'Light roasted Besso barley flour in a dark patterned bowl on a white background', focalPoint: { x: 50, y: 54 } },
+} satisfies Record<string, MediaAsset & { kind: 'product' }>
+
 export type SuppliedMediaReference = {
   name: string
   src: string
@@ -78,8 +109,8 @@ export const journalAssets: Record<JournalAssetKey, MediaAsset | undefined> = {
 export const mediaAssets: Record<MediaSlot, MediaAsset | undefined> = {
   'hero-bowl': undefined,
   company: undefined,
-  branding: undefined,
-  favicon: undefined,
+  branding: mebaaLogo,
+  favicon: mebaaLogo,
 }
 
 export function getJournalAsset(slug: string) {

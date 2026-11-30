@@ -22,6 +22,8 @@ From app/globals.css at takeover baseline (not a new palette):
 
 Typography: Fraunces (expressive editorial headings, italic emphasis), Manrope (body, navigation and controls). Currently imported from Google Fonts; evaluate self-hosting/next/font later. Use readable responsive sizes, adequate contrast, semantic headings and visible focus.
 
+Original branding integrated 2026-11-30: use the owner's transparent 3:1 MEBAA full-wordmark PNG, without the old CSS mark or duplicated text when it loads. Preserve the original colors. Use a small white logo backing inside the existing green footer for legibility; retain the white page and rounded green panel. Product cards/related photos keep 4:3 cropping, while main/zoom gallery images contain the full uploaded photograph without distortion.
+
 ## Public experience
 - Header: pill-shaped light navigation, original logo once supplied, accessible category-first Products menu (select category to reveal products) and Quality & Export menu, search, inquiry count, Contact and Journal; responsive mobile menu.
 - Home: prominent headline “The taste of Ethiopia, crafted for the world.” Left editorial copy/CTAs, right stable wooden bowl with Shiro, Berbere, Mitmita, chili, chickpeas, herbs, subtle Ethiopian woven textile; separate ingredient layers. Later motion should descend gently with depth and variation without obscuring text. No screenshot background or fake 3D. Use reduced motion/static fallback and user pause.

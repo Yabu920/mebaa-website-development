@@ -52,3 +52,25 @@ Expected: valid routes 200, invalid slugs/extra segments/unknown page 404 (verif
 
 ## Evidence links
 [Baseline commit](https://github.com/Yabu920/mebaa-website-development/commit/a29d740e9f69702d0de67a43d6a83274854c377e); [Phase 2B changes](https://github.com/Yabu920/mebaa-website-development/compare/1b127db...a29d740). See repository-relative files above, and [project status](PROJECT_STATUS.md) for reported vs independently verified checks.
+
+## Independent local asset-integration verification — 2026-11-30
+
+Source before integration: `29a444355a00248e6b4e095962525e88b0de9ed9`, fetched and fast-forwarded on `feature/mebaa-phase-one-refinements`. This entry records actual execution in the shared Windows workspace and supersedes earlier verification limitations only for the checks listed here.
+
+| Check | Actual result |
+|---|---|
+| Baseline existing tests | 14/15 passed. The failure was the obsolete `companyProfile === {}` assertion; a prior footer change set `{ social: [] }`. The assertion now matches that existing empty configuration. |
+| Tool versions | Isolated Node 22.23.5, installed pnpm CLI 10.12.1. Automatic pnpm version switching disabled because of the already documented local pinned-launcher issue. No dependency/lockfile changes. |
+| Frozen install | Passed, exit 0, lockfile up to date / already up to date (18.1s). Used the existing dependency cache. |
+| Full repository test script | Passed, exit 0: 17 tests, 17 passed, 0 failed/skipped. Two added cases verify all product-to-file mappings, PNG signatures/intrinsic dimensions and original-logo alpha-channel/full-wordmark configuration. Existing module-type warning remains. |
+| Strict TypeScript | Passed, exit 0: `pnpm typecheck` / `tsc --noEmit`. |
+| Production build | Passed, exit 0: Next 16.4.6 / Turbopack, compiled in 42s; build TypeScript completed in 13.5s. Homepage/not-found prerendered and catch-all dynamic. |
+| Build warning | No production metadataBase/domain is configured; Next resolved social-image URLs against `http://localhost:3000` in this local build. Logo image metadata is registered, but a real public origin must be configured before production sharing. No company domain was guessed. |
+| Asset originals | All nine canonical files measured/visually inspected. Original logo is already transparent (corner alpha 0); no generated image or background edit. Checksums in the asset manifest. |
+| Production HTTP smoke | Passed, exit 0: 33 checks on `127.0.0.1:3101`. Fourteen valid pages returned 200; an unknown path returned 404. Checked homepage/catalog/all eight details/RFQ/contact/admin/login logo, icon/social metadata and absence of duplicated wordmark/CSS logo markup; catalog had all eight real photos and detail main images used contain. All nine original PNG responses and nine optimized WebP responses returned 200. At requested width 640 / quality 75 the optimized responses were 16,362–85,900 bytes (logo 24,108 bytes); these are smoke-check results, not a general performance benchmark. |
+| Browser QA | Blocked: supported browser runtime returned `No browser is available`; troubleshooting/discovery returned `[]`. No responsive screenshots, computed-style, interaction or visual-match pass claimed. |
+| Diff/dependency inputs | Whitespace checks passed; package manifest, lockfile and remote-host configuration unchanged. |
+
+The existing source-confirmed media validation and RFQ/grid safeguards now come from later Phase 2C commits, not the old takeover baseline. Uploaded assets are registered under the owner's explicit authorization; eleven pending external reference records stay pending. Inquiry functionality remains a non-submitting text-only preview.
+
+Remaining asset limits: Koseret's supplied file shows dried leaves rather than powder and is 480×320; Mitmita is 480×534. The requested mappings are retained with accurate alt text; low-resolution source detail cannot be restored by Next Image. Hero, original ingredient layers, editorial and packaging photography remain outside this change. Prior dependency advisories were not re-audited or remediated during this asset task. No public deployment or merge into main.
