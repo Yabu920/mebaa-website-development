@@ -20,7 +20,7 @@ export async function GET(request:Request,{params}:{params:Promise<{file:string}
       const [start,end]=bounds
       headers['Content-Length']=String(end-start+1)
       if(range)headers['Content-Range']='bytes '+start+'-'+end+'/'+media.size
-      return new Response(Buffer.from(media.bytes.subarray(start,end+1)),{status:range?206:200,headers})
+      return new Response(new Uint8Array(media.bytes.subarray(start,end+1)),{status:range?206:200,headers})
     }finally{db.close()}
   }catch{return new Response(null,{status:404})}
 }

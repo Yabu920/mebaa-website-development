@@ -27,3 +27,6 @@ yarn-error.log*
 next-env.d.ts
 # Local CMS private data and SQLite sidecar files
 /.mebaa-data/
+
+# Local database backups may contain private account data
+/.mebaa-data-backup-*/

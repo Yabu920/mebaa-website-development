@@ -41,3 +41,5 @@ Phase 4 functional draft workflow implemented: validated RFQ/contact/partnership
 Phase 5A: real local SQLite development database, owner login, protected dashboard and product draft persistence are implemented. Production provider, secure production identity, public publishing, media, pages, inquiries and remaining modules are next. See LOCAL_CMS.md. Never deploy local dev auth.
 
 Phase 5B.1: local catalog CRUD (archive instead of irreversible delete), separate owner publishing, existing category assignment, v2 migration. Follow with safe media upload and category definition management. Production persistence, CMS pages and inquiries remain outstanding.
+
+Phase 5B.2 local product media: computer upload, reusable media library, single replacement product photo and video, separate draft/live references, bounded media serving, schema v3. Multi-image editing, general site media slots and production storage remain pending.

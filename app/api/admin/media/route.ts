@@ -12,7 +12,7 @@ export async function POST(request:Request){
     const reader=request.body.getReader(),chunks:Uint8Array[]=[]
     let size=0
     try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>VIDEO_LIMIT+65536){await reader.cancel();return redirectLocal('/admin?mediaError=1#products')}chunks.push(value)}}finally{reader.releaseLock()}
-    const form=await new Response(Buffer.concat(chunks),{headers:{'content-type':contentType}}).formData()
+    const form=await new Response(new Uint8Array(Buffer.concat(chunks)),{headers:{'content-type':contentType}}).formData()
     const get=(key:string)=>{const value=form.get(key);return typeof value==='string'?value:''}
     const action=get('action'),kind=get('kind') as MediaKind,file=form.get('file')
     if(!['upload','attach','remove'].includes(action))return new Response('Invalid action',{status:400})
