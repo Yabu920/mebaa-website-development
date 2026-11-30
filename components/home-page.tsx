@@ -2,27 +2,20 @@ import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Globe2 } from 'lucide-react'
 import { ArrowLink, FeatureStrip, PhotoPlaceholder, SectionEyebrow, TextileEdge } from '@/components/site'
 import { articles, publishedProducts } from '@/lib/content'
-import { heroIngredientAssets, mediaAssets, isApprovedMedia, getPrimaryProductImage, editorialAssets, type HeroIngredientKey } from '@/lib/media'
-import { HeroIngredientImage, HeroMedia } from '@/components/hero-media'
+import { heroIngredientAssets, mediaAssets, productPhotoAssets, getPrimaryProductImage, editorialAssets } from '@/lib/media'
+import { HeroMedia } from '@/components/hero-media'
+import { selectHeroPhotos, selectHeroMotion } from '@/lib/hero'
 import { JournalMedia } from '@/components/journal-media'
 import { ProductVisual } from '@/components/product-visual'
 
 
-function FallingIngredients() {
-  const keys = Object.keys(heroIngredientAssets) as HeroIngredientKey[]
-  return <div className="falling-ingredients" aria-hidden="true">{keys.map((key, index) => {
-    const asset = heroIngredientAssets[key]
-    if (!isApprovedMedia(asset)) return null
-    return <span key={key} className={`ingredient ingredient-image ingredient-${index + 1}`} data-asset-slot={`hero-ingredient-${key}`}><HeroIngredientImage asset={asset} /></span>
-  })}</div>
-}
-
 export function HomePage() {
+  const heroPhotos = selectHeroPhotos(productPhotoAssets)
+  const heroMotion = selectHeroMotion(heroIngredientAssets, heroPhotos)
   return <main>
-    <section className="hero-shell">
-      <HeroMedia asset={mediaAssets['hero-bowl']} />
-      <FallingIngredients />
+    <section className="hero-shell hero-composed">
       <div className="hero-copy"><SectionEyebrow>ETHIOPIAN FOODS &amp; SPICES</SectionEyebrow><h1>The taste of<br />Ethiopia, <em>crafted</em><br /><em>for the world</em></h1><p>Explore Ethiopian processed foods and spices. Product details and export requirements are confirmed for each inquiry.</p><div className="hero-buttons"><ArrowLink href="/products">Explore Our Products</ArrowLink><Link href="/partnership" className="button button-outline">Partner With Us</Link></div><FeatureStrip /></div>
+      <HeroMedia asset={mediaAssets['hero-bowl']} photos={heroPhotos} motion={heroMotion} />
       <TextileEdge />
     </section>
 

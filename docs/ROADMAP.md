@@ -29,3 +29,5 @@ Review dependency audit and prune unused CLI dependencies safely; separate produ
 End-to-end/browser, security, accessibility, performance, operational recovery and content/asset/legal approvals. Protected staging first only with authorization. Owner approves main merge and public production deployment. Do not deploy a placeholder-heavy or unprotected admin site.
 
 Every phase: scoped change, tests, honest results/blockers, commit/push to authorized branch, no automatic main merge. Keep v0 for optional major visual explorations only.
+
+Phase 3A/3B progress: interim hero photo composition and CSS-based falling accents implemented using existing approved assets; real bowl/transparent cutouts, actual 3D, globe, packaging visualization and full browser QA remain outstanding. See PROJECT_STATUS.md.

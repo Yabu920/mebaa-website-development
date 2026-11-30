@@ -69,3 +69,6 @@ mitmita.png     9963996444c8e4bde09a38ebd4313071173cedcf4212d9308e3f0f27f73e230e
 berbere.png     bf14d274cae29046c4d56db96b1c592a18d1ed5d5f9f85a7f1acd2bbb5d4b98d
 besso.png       1d1f07b74c62a6d5bfdced11486b938d4dcc1130aa3530c29972c022b01fe5ae
 ```
+
+## Interim hero use
+The existing approved local Shiro, Berbere and Mitmita photos are reused in an editorial hero composition and decorative circular photo accents; no new image files or external references are activated. Keep the dedicated hero-bowl and six ingredient slots empty until actual approved assets exist. A supplied approved bowl supersedes the interim composition; only approved ingredient layers animate over it. The current treatment is 2D.

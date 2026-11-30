@@ -1,23 +1,79 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { Pause, Play } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { isApprovedMedia, mediaForFailureLevel, type MediaAsset } from '@/lib/media'
+import { shouldPlayHeroMotion, type HeroMotionItem, type HeroPhoto } from '@/lib/hero'
 
-export function HeroMedia({ asset }: { asset?: MediaAsset }) {
+function HeroPhotoTile({ photo }: { photo: HeroPhoto }) {
   const [failureLevel, setFailureLevel] = useState(0)
-  useEffect(() => { setFailureLevel(0) }, [asset?.src, asset?.fallback?.src])
-  const displayedAsset = mediaForFailureLevel(asset, failureLevel)
-  const approved = isApprovedMedia(displayedAsset)
-  return <div className={`hero-image ${approved ? 'hero-image-asset' : 'hero-image-placeholder'}`} data-asset-slot="hero-bowl" role={approved ? undefined : 'img'} aria-label={approved ? undefined : 'Approved hero photography needed: Ethiopian spices, herbs, and pulses'}>
-    {approved ? <Image src={displayedAsset.src} alt={displayedAsset.alt} fill priority sizes="(max-width: 760px) 100vw, 70vw" style={{ objectFit: 'cover', objectPosition: `${displayedAsset.focalPoint.x}% ${displayedAsset.focalPoint.y}%` }} onError={() => setFailureLevel((level) => Math.min(level + 1, 2))} /> : <span>APPROVED ETHIOPIAN FOOD PHOTOGRAPHY<br />TO BE PROVIDED</span>}
-  </div>
+  useEffect(() => { setFailureLevel(0) }, [photo.asset.src, photo.asset.fallback?.src])
+  const asset = mediaForFailureLevel(photo.asset, failureLevel)
+  return <Link href={`/products/${photo.key}`} className={`hero-photo-tile hero-photo-${photo.key}`} aria-label={`Explore ${photo.label}`}>
+    <span className="hero-photo-frame">
+      {asset ? <Image src={asset.src} alt={asset.alt} fill sizes={photo.key === 'shiro' ? '(max-width: 760px) 65vw, 35vw' : '(max-width: 760px) 38vw, 20vw'} style={{ objectFit: 'cover', objectPosition: `${asset.focalPoint.x}% ${asset.focalPoint.y}%` }} onError={() => setFailureLevel((level) => Math.min(level + 1, 2))} /> : <span className="hero-photo-unavailable">Photo unavailable</span>}
+    </span>
+    <span className="hero-photo-name">{photo.label} <span aria-hidden="true">↗</span></span>
+  </Link>
 }
 
-export function HeroIngredientImage({ asset }: { asset?: MediaAsset }) {
+function FallingPhoto({ item, index }: { item: HeroMotionItem; index: number }) {
   const [failureLevel, setFailureLevel] = useState(0)
+  useEffect(() => { setFailureLevel(0) }, [item.asset.src, item.asset.fallback?.src])
+  const asset = mediaForFailureLevel(item.asset, failureLevel)
+  if (!asset) return null
+  return <span className={`hero-fall-item hero-fall-${index + 1} hero-fall-${item.kind}`} data-asset-slot={item.kind === 'ingredient' ? `hero-ingredient-${item.key}` : undefined}>
+    <span className="hero-fall-art"><Image src={asset.src} alt="" fill sizes="72px" style={{ objectFit: item.kind === 'ingredient' ? 'contain' : 'cover', objectPosition: `${asset.focalPoint.x}% ${asset.focalPoint.y}%` }} onError={() => setFailureLevel((level) => Math.min(level + 1, 2))} /></span>
+  </span>
+}
+
+export function HeroMedia({ asset, photos, motion }: { asset?: MediaAsset; photos: readonly HeroPhoto[]; motion: readonly HeroMotionItem[] }) {
+  const [failureLevel, setFailureLevel] = useState(0)
+  const [userPaused, setUserPaused] = useState(false)
+  const [inView, setInView] = useState(false)
+  const [documentVisible, setDocumentVisible] = useState(false)
+  const [reducedMotion, setReducedMotion] = useState(true)
+  const visualRef = useRef<HTMLDivElement>(null)
+
   useEffect(() => { setFailureLevel(0) }, [asset?.src, asset?.fallback?.src])
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const syncPreference = () => setReducedMotion(query.matches)
+    const syncVisibility = () => setDocumentVisible(!document.hidden)
+    syncPreference()
+    syncVisibility()
+    query.addEventListener('change', syncPreference)
+    document.addEventListener('visibilitychange', syncVisibility)
+    // If observation is unsupported, leave motion paused rather than running offscreen.
+    const observer = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver(([entry]) => setInView(Boolean(entry?.isIntersecting)), { threshold: 0.1 })
+    if (visualRef.current) observer?.observe(visualRef.current)
+    return () => {
+      query.removeEventListener('change', syncPreference)
+      document.removeEventListener('visibilitychange', syncVisibility)
+      observer?.disconnect()
+    }
+  }, [])
+
   const displayedAsset = mediaForFailureLevel(asset, failureLevel)
-  if (!isApprovedMedia(displayedAsset)) return null
-  return <Image src={displayedAsset.src} alt="" fill sizes="(max-width: 760px) 18vw, 10vw" style={{ objectFit: 'contain', objectPosition: `${displayedAsset.focalPoint.x}% ${displayedAsset.focalPoint.y}%` }} onError={() => setFailureLevel((level) => Math.min(level + 1, 2))} />
+  const hasBowl = isApprovedMedia(displayedAsset)
+  const visibleMotion = hasBowl ? motion.filter((item) => item.kind === 'ingredient') : motion
+  const playing = shouldPlayHeroMotion({ inView, documentVisible, reducedMotion, userPaused })
+  const layout = hasBowl ? 'bowl' : photos.length ? 'collection' : 'empty'
+
+  return <div className={`hero-visual hero-visual-${layout}`} ref={visualRef} data-motion-state={playing ? 'playing' : 'paused'}>
+    {hasBowl ? <div className="hero-bowl-photo" data-asset-slot="hero-bowl">
+      <Image src={displayedAsset.src} alt={displayedAsset.alt} fill priority sizes="(max-width: 760px) 94vw, 48vw" style={{ objectFit: 'contain', objectPosition: `${displayedAsset.focalPoint.x}% ${displayedAsset.focalPoint.y}%` }} onError={() => setFailureLevel((level) => Math.min(level + 1, 2))} />
+    </div> : photos.length ? <div className="hero-photo-collection" aria-label="Featured Ethiopian product photography" data-photo-count={photos.length}>
+      {photos.map((photo) => <HeroPhotoTile key={photo.key} photo={photo} />)}
+    </div> : <div className="hero-photo-empty"><span>Explore the MEBAA collection</span><Link href="/products" className="text-link">Browse products ↗</Link></div>}
+    {visibleMotion.length > 0 && <div className="hero-fall-layer" aria-hidden="true">
+      {visibleMotion.map((item, index) => <FallingPhoto key={`${item.kind}-${item.key}`} item={item} index={index} />)}
+    </div>}
+    {visibleMotion.length > 0 && !reducedMotion && <button type="button" className="hero-motion-toggle" onClick={() => setUserPaused((paused) => !paused)}>
+      {userPaused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+      <span>{userPaused ? 'Resume motion' : 'Pause motion'}</span>
+    </button>}
+  </div>
 }

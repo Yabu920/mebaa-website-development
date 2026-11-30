@@ -35,3 +35,6 @@ Original branding integrated 2026-11-30: use the owner's transparent 3:1 MEBAA f
 
 ## Acceptance
 Compare actual desktop/mobile screenshots against approved references after real assets are supplied; check 360, 390, 768, 900, 1024, 1280, 1440px, 200% zoom, longer copy and reduced-motion. No clipping, overlap, horizontal overflow, invisible focus or inaccessible interactions. Do not claim screenshot fidelity without actual browser review.
+
+### Interim hero implementation — Phase 3A/3B
+Until the approved full platter photograph is available, display separate circular editorial photos of Shiro, Berbere and Mitmita, with clearly named product links. This is not a photograph of a shared platter. The new grid keeps copy and visual content in normal layout flow and stacks them on smaller screens. Gentle falling circular photo accents are a temporary 2D treatment, not isolated ingredients or 3D. Approved ingredient assets replace them automatically; a dedicated bowl asset takes priority over the photo collection. Reduced-motion preference hides decorative motion; the visitor can pause it, and it pauses when outside the viewport or when the tab is hidden. No new business claims.
