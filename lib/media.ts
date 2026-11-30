@@ -1,3 +1,5 @@
+import { editorialSources, allowedEditorialUrls } from './editorial-sources.ts'
+
 export type MediaApprovalStatus = 'pending' | 'approved' | 'rejected'
 
 export type MediaAsset = {
@@ -5,7 +7,7 @@ export type MediaAsset = {
   source: string
   license: string
   ownershipOrCredit: string
-  storageLocation: 'local' | 'company-controlled'
+  storageLocation: 'local' | 'company-controlled' | 'licensed-external'
   approvalStatus: MediaApprovalStatus
   alt: string
   width: number
@@ -13,6 +15,7 @@ export type MediaAsset = {
   focalPoint: { x: number; y: number }
   fallback?: MediaAsset
   includesWordmark?: boolean
+  editorialCreditId?: string
 }
 
 // Local uploads authorized for website use by the owner on 2026-11-30.
@@ -87,28 +90,39 @@ export const heroIngredientAssets: Record<HeroIngredientKey, MediaAsset | undefi
   'herb-leaves': undefined,
 }
 
+// Curated external previews are temporary until the local caching script is run.
+// This switch is only changed by scripts/cache-editorial-photos.mjs after all files exist.
+const USE_LOCAL_EDITORIAL = false
+function editorialPhoto(id: typeof editorialSources[number]['id'], fallback: MediaAsset): MediaAsset {
+  const item = editorialSources.find((source) => source.id === id)!
+  return {
+    src: USE_LOCAL_EDITORIAL ? `/media/editorial/${id}.jpg` : item.src,
+    source: item.source, license: item.license, ownershipOrCredit: item.author,
+    storageLocation: USE_LOCAL_EDITORIAL ? 'local' : 'licensed-external',
+    approvalStatus: 'approved', alt: item.alt, width: item.width, height: item.height,
+    focalPoint: { x: 50, y: 50 }, editorialCreditId: id, fallback,
+  }
+}
 export const editorialAssets: Record<EditorialAssetKey, MediaAsset | undefined> = {
-  origins: undefined,
-  'origin-story': undefined,
-  about: undefined,
-  processing: undefined,
-  packaging: undefined,
-  quality: undefined,
-  'global-markets': undefined,
-  partnership: undefined,
-  contact: undefined,
-  journal: undefined,
+  origins: editorialPhoto('farmland', productPhotoAssets.shiro),
+  'origin-story': editorialPhoto('mitmita-preparation', productPhotoAssets.mitmita),
+  about: editorialPhoto('spice-bowls', productPhotoAssets.berbere),
+  processing: editorialPhoto('mitmita-preparation', productPhotoAssets.mitmita),
+  packaging: editorialPhoto('carton', productPhotoAssets.besso),
+  quality: editorialPhoto('berbere-ingredients', productPhotoAssets.berbere),
+  'global-markets': editorialPhoto('port', productPhotoAssets.shiro),
+  partnership: editorialPhoto('food', productPhotoAssets.shiro),
+  contact: editorialPhoto('spice-bowls', productPhotoAssets.berbere),
+  journal: editorialPhoto('food', productPhotoAssets.shiro),
 }
-
 export const journalAssets: Record<JournalAssetKey, MediaAsset | undefined> = {
-  'ethiopian-spices': undefined,
-  'farm-to-global-markets': undefined,
-  'versatility-of-shiro': undefined,
+  'ethiopian-spices': editorialPhoto('berbere-ingredients', productPhotoAssets.berbere),
+  'farm-to-global-markets': editorialPhoto('farmland', productPhotoAssets.shiro),
+  'versatility-of-shiro': editorialPhoto('shiro-meal', productPhotoAssets.shiro),
 }
-
 export const mediaAssets: Record<MediaSlot, MediaAsset | undefined> = {
-  'hero-bowl': undefined,
-  company: undefined,
+  'hero-bowl': undefined, // Do not present generic spice photography as the MEBAA platter.
+  company: editorialPhoto('spice-bowls', productPhotoAssets.berbere),
   branding: mebaaLogo,
   favicon: mebaaLogo,
 }
@@ -133,6 +147,7 @@ function validMediaSource(src: unknown, storage: unknown): boolean {
       if (/[\\\u0000-\u001f\u007f]/.test(decoded) || decoded.startsWith('//') || decoded.includes('%') || decoded.split('/').some((part) => part === '.' || part === '..')) return false
       return /\.(?:avif|webp|png|jpe?g|gif|svg|ico)$/i.test(decoded)
     }
+    if (storage === 'licensed-external') return allowedEditorialUrls.has(src)
     if (storage !== 'company-controlled') return false
     const url = new URL(src)
     return url.protocol === 'https:' && url.hostname === APPROVED_MEDIA_HOST &&

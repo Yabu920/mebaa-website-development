@@ -749,3 +749,14 @@
 @media (prefers-reduced-motion: reduce) {
   .hero-fall-layer, .hero-motion-toggle { display: none !important; }
 }
+
+/* Licensed editorial photography: credits remain legible even within image cards. */
+.photo-placeholder:has(>img) { border-style: solid; }
+.photo-placeholder .media-credit { max-width: calc(100% - 16px); font-size: 10px; line-height: 1.35; letter-spacing: 0; text-align: left; background: #fffaf2f2; color: #32291e; }
+.markets-art.markets-photo-only .global-markets-photo { display: block; color: var(--ink); }
+.photo-credits-page { max-width: 1050px; margin: auto; }
+.photo-credits-page h1 { font: 600 clamp(38px,5vw,60px)/1.1 'Fraunces',Georgia,serif; }
+.photo-credits-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 18px; margin: 32px 0; }
+.photo-credits-list article { background: var(--paper); border: 1px solid #e2d4c1; border-radius: 14px; padding: 20px; overflow-wrap: anywhere; }
+.photo-credits-list h2 { font-size: 17px; }
+.photo-credits-list a { color: var(--olive); text-decoration: underline; }
