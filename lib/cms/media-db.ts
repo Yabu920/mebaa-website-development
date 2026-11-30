@@ -60,13 +60,18 @@ export function inspectMedia(input:Uint8Array):MediaFormat|null{
   return null
 }
 const columns='m.id,m.kind,m.mime,m.ext,m.width,m.height,m.label,m.size'
+// node:sqlite returns null-prototype rows. Project metadata into normal objects
+// before passing it through the React Server Component boundary; never include BLOBs.
+function toStoredMedia(row: Record<string, unknown>): StoredMedia {
+  return {id:String(row.id),kind:row.kind as MediaKind,mime:String(row.mime),ext:String(row.ext),width:Number(row.width),height:Number(row.height),label:String(row.label),size:Number(row.size)}
+}
 export const mediaPath=(media:StoredMedia,preview=false)=>'/api/cms-media/'+media.id+'.'+media.ext+(preview?'?preview=1':'')
 export function listMedia(db:DatabaseSync):StoredMedia[]{
-  return db.prepare('SELECT '+columns+' FROM cms_media m ORDER BY created_at DESC').all() as unknown as StoredMedia[]
+  return db.prepare('SELECT '+columns+' FROM cms_media m ORDER BY created_at DESC').all().map(toStoredMedia)
 }
 export function productMedia(db:DatabaseSync,slug:string,live:boolean):StoredMedia[]{
   if(!hasMediaSchema(db))return []
-  return db.prepare('SELECT '+columns+' FROM '+(live?'live_media':'draft_media')+' d JOIN cms_media m ON m.id=d.media_id WHERE d.slug=? ORDER BY m.kind').all(slug) as unknown as StoredMedia[]
+  return db.prepare('SELECT '+columns+' FROM '+(live?'live_media':'draft_media')+' d JOIN cms_media m ON m.id=d.media_id WHERE d.slug=? ORDER BY m.kind').all(slug).map(toStoredMedia)
 }
 export function asProductImage(m:StoredMedia):ProductImage{
   return {kind:'product',src:mediaPath(m),source:'Owner-authorized local upload',license:'Website use authorized by uploader',ownershipOrCredit:'Supplied by MEBAA',storageLocation:'local',approvalStatus:'approved',alt:m.label,width:m.width,height:m.height,focalPoint:{x:50,y:50}}

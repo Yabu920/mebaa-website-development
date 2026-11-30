@@ -53,3 +53,23 @@ test('single byte ranges handle video seeking and reject invalid ranges',()=>{
   assert.equal(parseRange('bytes=100-',100),null)
   assert.equal(parseRange('bytes=0-1,3-4',100),null)
 })
+
+test('media metadata crossing the server/client boundary uses plain objects without bytes',()=>{
+  const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON')
+  try{
+    migrate(db);migrateCatalog(db,[product]);migrateMedia(db)
+    createOwner(db,'owner@example.test','test-password-123456789')
+    const owner=getSession(db,authenticate(db,'owner@example.test','test-password-123456789',100),101)
+    assert.equal(changeDraftMedia(db,owner,{slug:product.slug,revision:1,kind:'image',label:'Sample image',bytes:png}),true)
+    assert.equal(Object.getPrototypeOf(db.prepare('SELECT id FROM cms_media').get()),null)
+    assert.equal(changePublication(db,owner,product.slug,2,'publish'),true)
+    const lists=[listMedia(db),productMedia(db,product.slug,false),productMedia(db,product.slug,true)]
+    for(const records of lists){
+      assert.equal(records.length,1)
+      assert.equal(Object.getPrototypeOf(records[0]),Object.prototype)
+      assert.deepEqual(Object.keys(records[0]).sort(),['id','kind','mime','ext','width','height','label','size'].sort())
+      assert.deepEqual(JSON.parse(JSON.stringify(records)),records)
+    }
+    assert.deepEqual(lists[0],lists[1]);assert.deepEqual(lists[1],lists[2])
+  }finally{db.close()}
+})
