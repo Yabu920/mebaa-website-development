@@ -33,3 +33,5 @@ Every phase: scoped change, tests, honest results/blockers, commit/push to autho
 Phase 3A/3B progress: interim hero photo composition and CSS-based falling accents implemented using existing approved assets; real bowl/transparent cutouts, actual 3D, globe, packaging visualization and full browser QA remain outstanding. See PROJECT_STATUS.md.
 
 Phase 3 update: public editorial slots mapped to reviewed open-license photos and credited; an original native WebGL hero scene is implemented, with photographic fallback. Actual browser QA and photorealism review, local caching of external photos, interactive globe and packaging remain release work.
+
+Phase 3C/3D implemented: interactive schematic orthographic globe and six-face CSS 3D carton concept, plus public-page motion. No destination claims or final package specifications. Browser QA and full suite remain release gates; next substantive milestone is completing buyer workflows and secure backend/CMS.

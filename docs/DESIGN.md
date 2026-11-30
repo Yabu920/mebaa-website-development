@@ -41,3 +41,6 @@ Until the approved full platter photograph is available, display separate circul
 
 ### Native 3D hero update
 Original procedural WebGL wooden platter and spice bowl illustration with falling chickpeas, chili and leaves is the primary visual if a dedicated approved bowl photo is absent. It is an illustration, not a product photograph. Preserve static reduced-motion mode and licensed editorial photo fallback with visible credit; keep the original typography, light canvas, and forest green footer. Visual polish must be checked in a browser.
+
+### Spatial visual and motion update
+Use the approved hero plus short entrance motion, a rotating schematic globe with Ethiopia as origin (no shipping-route claims), a branded kraft carton CSS 3D concept with six faces and independent rotation controls, and subtle one-shot public section reveals. Keep existing editorial photographs, respect reduced motion and visibility, and leave page content available without animation. The carton is illustrative, not final production artwork.

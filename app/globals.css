@@ -781,3 +781,60 @@
 }
 
 .markets-art.markets-photo-only .global-markets-photo .media-credit { font-size: 10px; letter-spacing: 0; }
+
+/* Phase 3C/3D — accessible rotating spatial illustrations and subtle entrance motion. */
+.spatial-panel { min-width: 0; position: relative; padding: clamp(15px,2.5vw,32px); border: 1px solid #ded2bd; border-radius: 24px; background: radial-gradient(ellipse at 50% 38%,#fffaf2,#e9e7d9); color: var(--ink); overflow: hidden; }
+.spatial-kicker { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 800; letter-spacing: .12em; color: var(--olive); }
+.spatial-kicker>span { width: 7px; height: 7px; border-radius: 50%; background: var(--rust); flex: none; }
+.export-globe-svg { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; }
+.spatial-controls { display: grid; gap: 12px; position: relative; z-index: 2; }
+.spatial-control-buttons { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 7px; }
+.spatial-control-buttons button { display: inline-flex; justify-content: center; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 8px 12px; border: 1px solid #c8cdb8; border-radius: 999px; background: #fffdf6; color: var(--olive); cursor: pointer; font-size: 12px; font-weight: 800; }
+.spatial-control-buttons button:hover { background: #e8ecd9; }
+.spatial-control-buttons button svg { width: 17px; height: 17px; }
+.spatial-control-buttons .spatial-play { min-width: 100px; }
+.spatial-range { display: grid; grid-template-columns: auto minmax(0,1fr) 34px; gap: 9px; align-items: center; font-size: 11px; color: var(--muted); }
+.spatial-range input { min-width: 0; width: 100%; accent-color: var(--olive); cursor: pointer; }
+.spatial-range>span { text-align: right; font-variant-numeric: tabular-nums; }
+.spatial-disclaimer { margin: 12px 0 0; text-align: center; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.markets-logistics,.packaging-showcase { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: clamp(20px,5vw,65px); align-items: center; margin: clamp(40px,6vw,90px) 0; }
+.markets-logistics-photo { min-height: 310px; }
+.markets-logistics h2,.packaging-showcase h2 { font-family: 'Fraunces',Georgia,serif; font-size: clamp(32px,4vw,54px); font-weight: 600; letter-spacing: -.04em; line-height: 1.1; margin: 12px 0; }
+.markets-logistics h2 em,.packaging-showcase h2 em { color: var(--olive); font-weight: 500; }
+.markets-logistics p,.packaging-showcase p { color: var(--muted); line-height: 1.7; }
+.packaging-showcase .spatial-panel { background: radial-gradient(ellipse at 50% 40%,#fff9eb,#ecdfc8); }
+.carton-stage { --cw: clamp(120px,21vw,220px); --ch: calc(var(--cw)*.63); --cd: calc(var(--cw)*.70); position: relative; display: grid; place-items: center; perspective: 900px; height: clamp(220px,31vw,355px); isolation: isolate; }
+.carton-model { position: relative; width: var(--cw); height: var(--ch); transform-style: preserve-3d; }
+.carton-ground { position: absolute; bottom: 13%; left: 17%; right: 17%; height: 15%; border-radius: 50%; background: radial-gradient(ellipse,#60442745,transparent 68%); filter: blur(7px); }
+.carton-face { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: var(--cw); height: var(--ch); backface-visibility: hidden; border: 1px solid #987044; color: #244b31; text-align: center; background: repeating-linear-gradient(90deg,#00000006 0 1px,transparent 1px 4px),linear-gradient(130deg,#d8b582,#bd935a); box-shadow: inset 0 0 17px #6d43251f; overflow: hidden; }
+.carton-face small { font-size: clamp(6px,.75vw,9px); font-weight: 800; letter-spacing: .05em; }
+.carton-face strong,.carton-face b { font-size: clamp(13px,1.5vw,22px); font-weight: 900; }
+.carton-front { transform: translateZ(calc(var(--cd)/2)); }
+.carton-back { transform: rotateY(180deg) translateZ(calc(var(--cd)/2)); }
+.carton-left,.carton-right { left: calc((var(--cw) - var(--cd))/2); width: var(--cd); background-color: #c59a61; }
+.carton-left { transform: rotateY(-90deg) translateZ(calc(var(--cw)/2)); }
+.carton-right { transform: rotateY(90deg) translateZ(calc(var(--cw)/2)); }
+.carton-top,.carton-bottom { top: calc((var(--ch) - var(--cd))/2); height: var(--cd); background: linear-gradient(90deg,#d8b582 0 48%,#ad8450 48% 52%,#d2aa74 52%); }
+.carton-top { transform: rotateX(90deg) translateZ(calc(var(--ch)/2)); }
+.carton-bottom { transform: rotateX(-90deg) translateZ(calc(var(--ch)/2)); }
+.carton-top i,.carton-bottom i { position: absolute; left: 47%; top: 0; bottom: 0; width: 6%; background: #c49765a8; }
+.carton-brand { width: 78%; }
+.carton-brand img { display: block; width: 100%; height: auto; }
+.carton-band { position: absolute; bottom: 0; left: 0; right: 0; padding: 5px 2px; color: #fffaf2; background: #285437; font-size: clamp(6px,.7vw,9px); font-weight: 800; letter-spacing: .09em; }
+.carton-left>span,.carton-right>span { font-size: 22px; line-height: 1; }
+@media(max-width:760px) {
+  .markets-logistics,.packaging-showcase { grid-template-columns: 1fr; }
+  .markets-logistics-photo { min-height: 230px; }
+  .carton-stage { --cw: clamp(120px,42vw,205px); height: 250px; }
+}
+@keyframes mebaa-enter { from { opacity: .68; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes mebaa-hero-enter { from { opacity: .78; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@media(prefers-reduced-motion:no-preference) {
+  .mebaa-reveal { animation: mebaa-enter .6s cubic-bezier(.2,.7,.2,1) both; }
+  .mebaa-reveal:focus-within { animation: none; }
+  .hero-composed .hero-copy { animation: mebaa-hero-enter .65s cubic-bezier(.2,.7,.2,1) both; }
+  .hero-composed .hero-visual { animation: mebaa-hero-enter .8s cubic-bezier(.2,.7,.2,1) both; }
+  .product-card .product-art img,.journal-card .photo-placeholder img { transition: transform .42s cubic-bezier(.2,.7,.2,1); }
+  .product-card:hover .product-art img,.journal-card:hover .photo-placeholder img { transform: scale(1.035); }
+}
+@media(prefers-reduced-motion:reduce) { .mebaa-reveal,.hero-composed .hero-copy,.hero-composed .hero-visual { animation: none!important; } }
