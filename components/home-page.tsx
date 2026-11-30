@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Globe2 } from 'lucide-react'
 import { ArrowLink, FeatureStrip, PhotoPlaceholder, SectionEyebrow, TextileEdge } from '@/components/site'
-import { articles, publishedProducts } from '@/lib/content'
+import { articles, type Product } from '@/lib/content'
 import { heroIngredientAssets, mediaAssets, heroEditorialPhoto, productPhotoAssets, getPrimaryProductImage, editorialAssets } from '@/lib/media'
 import { HeroMedia } from '@/components/hero-media'
 import { selectHeroPhotos, selectHeroMotion } from '@/lib/hero'
@@ -9,8 +9,8 @@ import { JournalMedia } from '@/components/journal-media'
 import { ProductVisual } from '@/components/product-visual'
 
 
-export function HomePage() {
-  const heroPhotos = selectHeroPhotos(productPhotoAssets)
+export function HomePage({catalog: publishedProducts}:{catalog:readonly Product[]}) {
+  const heroPhotos = selectHeroPhotos(productPhotoAssets).flatMap(photo=>{const product=publishedProducts.find(p=>p.slug===photo.key);return product?[{...photo,label:product.name}]:[]})
   const heroMotion = selectHeroMotion(heroIngredientAssets, heroPhotos)
   return <main>
     <section className="hero-shell hero-composed">

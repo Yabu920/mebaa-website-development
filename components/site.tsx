@@ -6,7 +6,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { handleInquiryStorageEvent, readInquiryBasket } from '@/lib/inquiry-basket'
 import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, Flame, Globe2, Image as ImageIcon, Leaf, Menu, Mountain, Search, ShoppingBag, Sprout, Wheat, X } from 'lucide-react'
-import { companyProfile, publishedProducts } from '@/lib/content'
+import { companyProfile } from '@/lib/content'
+import { usePublicCatalog } from '@/components/catalog-context'
 import { categoryHref, groupPublishedProducts, type CollectionCategoryId } from '@/lib/categories'
 import { mediaAssets, isApprovedMedia, mediaForFailureLevel, type MediaAsset } from '@/lib/media'
 import Image from 'next/image'
@@ -42,6 +43,7 @@ type DropdownProps = MenuState & { pathname: string; mobile?: boolean }
 const categoryIcons = { 'spice-blends': Flame, 'flours-pulses': Wheat, 'herbs-spices': Sprout }
 
 function ProductMenuContent({ mobile, close }: { mobile: boolean; close: () => void }) {
+  const publishedProducts=usePublicCatalog()
   const [selected, setSelected] = useState<CollectionCategoryId | null>(null)
   const panelId = useId()
   const groups = groupPublishedProducts(publishedProducts).filter((category) => category.products.length > 0)
@@ -105,6 +107,7 @@ function QualityMenu({ pathname, mobile = false, openMenu, setOpenMenu }: Dropdo
 }
 
 export function Header() {
+  const publishedProducts=usePublicCatalog()
   const pathname = usePathname()
   const router = useRouter()
   const headerRef = useRef<HTMLElement>(null)
@@ -136,15 +139,15 @@ export function Header() {
         else if (openMenu) headerRef.current?.querySelector<HTMLElement>('.desktop-nav .nav-dropdown[open] > summary')?.focus()
       }
     }
-    const syncCount = () => setInquiryCount(readInquiryBasket().length)
-    const syncExternalStorage = (event: StorageEvent) => { if (handleInquiryStorageEvent(event)) syncCount() }
+    const syncCount = () => setInquiryCount(readInquiryBasket(publishedProducts).length)
+    const syncExternalStorage = (event: StorageEvent) => { if (handleInquiryStorageEvent(event,publishedProducts)) syncCount() }
     document.addEventListener('pointerdown', dismiss)
     document.addEventListener('keydown', keydown)
     window.addEventListener('mebaa-basket-change', syncCount)
     window.addEventListener('storage', syncExternalStorage)
     syncCount()
     return () => { document.removeEventListener('pointerdown', dismiss); document.removeEventListener('keydown', keydown); window.removeEventListener('mebaa-basket-change', syncCount); window.removeEventListener('storage', syncExternalStorage) }
-  }, [mobileOpen, searchOpen, openMenu])
+  }, [mobileOpen, searchOpen, openMenu,publishedProducts])
   const results = query.trim() ? publishedProducts.filter((product) => `${product.name} ${product.category} ${product.descriptor}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 5) : []
   const closeNavigation = () => { setMobileOpen(false); setOpenMenu(null) }
   return (
@@ -169,6 +172,7 @@ export function Header() {
 }
 
 export function Footer() {
+  const publishedProducts=usePublicCatalog()
   // Only owner-provided, valid HTTPS profile links are rendered. No guessed accounts.
   const socialLinks = (companyProfile.social ?? []).filter((item) => {
     if (!item.label.trim()) return false

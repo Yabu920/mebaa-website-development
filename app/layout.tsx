@@ -1,6 +1,8 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { SiteShell } from '@/components/site-shell'
+import { CatalogProvider } from '@/components/catalog-context'
+import { loadPublicCatalog } from '@/lib/cms/public-catalog'
 import { isApprovedMedia, mediaAssets } from '@/lib/media'
 import './globals.css'
 
@@ -22,6 +24,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { colorScheme: 'light', themeColor: '#ffffff', userScalable: true }
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" data-scroll-behavior="smooth"><body className="antialiased"><a className="skip-link" href="#main">Skip to content</a><SiteShell>{children}</SiteShell>{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const catalog=await loadPublicCatalog()
+  return <html lang="en" data-scroll-behavior="smooth"><body className="antialiased"><a className="skip-link" href="#main">Skip to content</a><CatalogProvider products={catalog}><SiteShell>{children}</SiteShell></CatalogProvider>{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>
 }

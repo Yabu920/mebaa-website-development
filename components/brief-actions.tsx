@@ -2,18 +2,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { Copy, Download } from 'lucide-react'
 import { formatBuyerBrief, validateBrief } from '@/lib/inquiry-contract'
+import { usePublicCatalog } from '@/components/catalog-context'
 
 export function BriefActions({ getDraft, kind }: { getDraft: () => unknown; kind: 'rfq' | 'contact' }) {
+  const catalog=usePublicCatalog()
   const [status,setStatus]=useState('')
   const [manual,setManual]=useState('')
   const manualRef=useRef<HTMLTextAreaElement>(null)
   useEffect(()=>{if(manual)manualRef.current?.select()},[manual])
   const prepare=()=>{
     setStatus('');setManual('')
-    const result=validateBrief(getDraft())
+    const result=validateBrief(getDraft(),catalog)
     if(!result.ok){setStatus('The draft is incomplete or has changed. Review your details before continuing.');return undefined}
     if(result.value.kind!==kind){setStatus('Invalid draft type.');return undefined}
-    return formatBuyerBrief(result.value)
+    return formatBuyerBrief(result.value,catalog)
   }
   const copy=async()=>{
     const text=prepare();if(!text)return

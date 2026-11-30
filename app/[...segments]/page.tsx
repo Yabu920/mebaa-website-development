@@ -9,7 +9,8 @@ import { ProductGallery } from '@/components/product-gallery'
 import { AddToInquiry } from '@/components/add-to-inquiry'
 import { ProductInquiry } from '@/components/product-inquiry'
 import { ProductCatalog } from '@/components/product-catalog'
-import { publishedProducts, articles } from '@/lib/content'
+import { articles } from '@/lib/content'
+import { loadPublicCatalog } from '@/lib/cms/public-catalog'
 import { editorialAssets, mediaAssets, getPrimaryProductImage } from '@/lib/media'
 import { JournalMedia } from '@/components/journal-media'
 import { AboutPage, ContactPage, GlobalMarketsPage, LegalPage, OriginsPage, PartnershipPage, ProcessingPage, QualityPage } from '@/components/editorial-pages'
@@ -19,7 +20,7 @@ type Props = { params: Promise<{ segments: string[] }> }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { segments } = await params
   if (segments[0] === 'products' && segments[1]) {
-    const product = publishedProducts.find((item) => item.slug === segments[1])
+    const product = (await loadPublicCatalog()).find((item) => item.slug === segments[1])
     if (product) return { title: product.seo?.title ?? `${product.name} | Ethiopian Foods & Spices`, description: product.seo?.description ?? product.descriptor, keywords: product.seo?.keywords }
   }
   if (segments[0] === 'journal' && segments[1]) {
@@ -46,7 +47,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 
-function ProductDetail({ slug }: { slug: string }) {
+async function ProductDetail({ slug }: { slug: string }) {
+  const publishedProducts = await loadPublicCatalog()
   const product = publishedProducts.find((item) => item.slug === slug)
   if (!product) return notFound()
   const index = publishedProducts.indexOf(product)

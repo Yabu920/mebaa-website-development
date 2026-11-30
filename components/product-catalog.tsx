@@ -5,15 +5,16 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { ArrowUpRight, Flame, Search, Sprout, Wheat } from 'lucide-react'
 import { SectionEyebrow } from '@/components/site'
-import { publishedProducts } from '@/lib/content'
+import { usePublicCatalog } from '@/components/catalog-context'
 import { getPrimaryProductImage } from '@/lib/media'
 import { ProductVisual } from '@/components/product-visual'
 import { categoryForQuery, categoryMatches, groupPublishedProducts } from '@/lib/categories'
 
-const groups = groupPublishedProducts(publishedProducts)
 const categoryIcons = { 'spice-blends': Flame, 'flours-pulses': Wheat, 'herbs-spices': Sprout }
 
 export function ProductCatalog() {
+  const publishedProducts=usePublicCatalog()
+  const groups=useMemo(()=>groupPublishedProducts(publishedProducts),[publishedProducts])
   const searchParams = useSearchParams()
   const pathname = usePathname()
   const selected = categoryForQuery(searchParams.get('category'))
@@ -34,7 +35,7 @@ export function ProductCatalog() {
       return matchesCategory && queryMatches
     })
     return sort === 'name-desc' ? [...matches].sort((a, b) => b.name.localeCompare(a.name)) : sort === 'name-asc' ? [...matches].sort((a, b) => a.name.localeCompare(b.name)) : matches
-  }, [selected, query, sort])
+  }, [selected, query, sort,publishedProducts])
   return <>
     <section className="catalog-collection" aria-labelledby="catalog-categories-heading">
       <div className="catalog-collection-heading"><h2 id="catalog-categories-heading">Browse by category</h2><button type="button" className="catalog-all-button" aria-pressed={selected === 'all'} onClick={() => updateUrl('category', '', 'push')}>All products <span>({publishedProducts.length})</span></button></div>

@@ -5,7 +5,8 @@ import { ArrowLeft, ArrowRight, Check, Plus, Trash2 } from 'lucide-react'
 import { SectionEyebrow } from '@/components/site'
 import { ProductVisual } from '@/components/product-visual'
 import { getPrimaryProductImage } from '@/lib/media'
-import { publishedProducts, type MeasurementUnit } from '@/lib/content'
+import type { MeasurementUnit } from '@/lib/content'
+import { usePublicCatalog } from '@/components/catalog-context'
 import { handleInquiryStorageEvent, MAX_INQUIRY_QUANTITY, PACKAGING_OPTIONS, parseInquiryQuantity, readInquiryBasket, writeInquiryBasket, type InquiryItem } from '@/lib/inquiry-basket'
 
 import { buyerFieldLabels, buyerFieldLimits, BUSINESS_TYPES, requiredBuyerFields, validateBuyer, type BuyerDetails, type BuyerField } from '@/lib/rfq'
@@ -15,6 +16,7 @@ import type { ChangeEvent } from 'react'
 const emptyBuyer: BuyerDetails = { name: '', company: '', email: '', phone: '', businessType: '', destination: '', shippingPreferences: '', additionalRequirements: '' }
 
 export function ProductInquiry() {
+  const publishedProducts=usePublicCatalog()
   const [items, setItems] = useState<InquiryItem[]>([])
   const [quantityDrafts, setQuantityDrafts] = useState<Record<string, string>>({})
   const [productError, setProductError] = useState('')
@@ -27,18 +29,18 @@ export function ProductInquiry() {
   const [errors, setErrors] = useState<Partial<Record<BuyerField, string>>>({})
   useEffect(() => {
     const sync = () => {
-      const latestItems = readInquiryBasket()
+      const latestItems = readInquiryBasket(publishedProducts)
       const changed = JSON.stringify(latestItems) !== JSON.stringify(itemsRef.current)
       itemsRef.current = latestItems
       setItems(latestItems)
       if (changed && stepRef.current > 0) setStep(0)
     }
-    const syncExternalStorage = (event: StorageEvent) => { if (handleInquiryStorageEvent(event)) { setQuantityDrafts({}); sync() } }
+    const syncExternalStorage = (event: StorageEvent) => { if (handleInquiryStorageEvent(event,publishedProducts)) { setQuantityDrafts({}); sync() } }
     sync()
     window.addEventListener('mebaa-basket-change', sync)
     window.addEventListener('storage', syncExternalStorage)
     return () => { window.removeEventListener('mebaa-basket-change', sync); window.removeEventListener('storage', syncExternalStorage) }
-  }, [])
+  }, [publishedProducts])
   useEffect(() => {
     if (previousStep.current !== step) {
       previousStep.current = step
@@ -49,7 +51,7 @@ export function ProductInquiry() {
     itemsRef.current = next
     setItems(next)
     setProductError('')
-    writeInquiryBasket(next)
+    writeInquiryBasket(next,publishedProducts)
   }
   const quantityValue = (item: InquiryItem) => quantityDrafts[item.slug] ?? String(item.quantity)
   const editQuantity = (item: InquiryItem, value: string) => {
@@ -62,7 +64,7 @@ export function ProductInquiry() {
     saveItems(items.filter((entry) => entry.slug !== slug))
   }
   const validateProducts = () => {
-    const latest = readInquiryBasket()
+    const latest = readInquiryBasket(publishedProducts)
     if (!latest.length || JSON.stringify(latest) !== JSON.stringify(itemsRef.current)) {
       itemsRef.current = latest
       setItems(latest)
@@ -83,7 +85,7 @@ export function ProductInquiry() {
   const selected = useMemo(() => items.flatMap((item) => {
     const product = publishedProducts.find((candidate) => candidate.slug === item.slug)
     return product ? [{ item, product }] : []
-  }), [items])
+  }), [items,publishedProducts])
   const setBuyerField = (field: BuyerField, value: string) => {
     setBuyer((current) => ({ ...current, [field]: value }))
     setErrors((current) => ({ ...current, [field]: undefined }))
@@ -104,7 +106,7 @@ export function ProductInquiry() {
     <section className="inquiry-panel" aria-labelledby="inquiry-heading"><nav className="step-indicator" aria-label="Inquiry steps">{['Products', 'Buyer details', 'Review'].map((label, index) => <button type="button" key={label} className={step === index ? 'step-current' : index < step ? 'step-complete' : ''} aria-current={step === index ? 'step' : undefined} disabled={index > step || index === step} onClick={() => setStep(index)}><b>0{index + 1}</b><small>{label}</small></button>)}</nav>
       {step === 0 && <><h2 id="inquiry-heading" tabIndex={-1}>Choose products</h2><p className="inquiry-step-copy">Product quantities and selections are saved only in this browser. Personal details are never added to the basket.</p>{selected.length > 0 ? <div className="quote-products">{selected.map(({ item, product }) => <div className="quote-product-row" key={item.slug}><div className="quote-product-title"><div className="quote-product-thumb"><ProductVisual color={product.color} number={1} variant="catalog" label={`${product.name} photograph`} asset={getPrimaryProductImage(product.images)} /></div><div><b>{product.name}</b><small>{product.category}</small></div></div><div className="quote-product-fields"><label htmlFor={`quantity-${item.slug}`}><span>Quantity</span><input id={`quantity-${item.slug}`} type="number" min="0" max={MAX_INQUIRY_QUANTITY} step="any" required value={quantityValue(item)} aria-invalid={parseInquiryQuantity(quantityValue(item)) === undefined} aria-describedby={parseInquiryQuantity(quantityValue(item)) === undefined ? `quantity-error-${item.slug}` : undefined} onChange={(event) => editQuantity(item, event.target.value)} />{parseInquiryQuantity(quantityValue(item)) === undefined && <small className="field-error" id={`quantity-error-${item.slug}`}>Enter a quantity greater than zero.</small>}</label><label htmlFor={`unit-${item.slug}`}><span>Unit</span><select id={`unit-${item.slug}`} value={item.unit} onChange={(event) => saveItems(items.map((entry) => entry.slug === item.slug ? { ...entry, unit: event.target.value as MeasurementUnit } : entry))}>{product.supportedUnits.map((unit) => <option key={unit}>{unit}</option>)}</select></label><label htmlFor={`packaging-${item.slug}`}><span>Packaging</span><select id={`packaging-${item.slug}`} value={item.packaging} onChange={(event) => saveItems(items.map((entry) => entry.slug === item.slug ? { ...entry, packaging: event.target.value } : entry))}>{(product.packaging?.length ? product.packaging : PACKAGING_OPTIONS).map((option) => <option key={option}>{option}</option>)}</select></label></div><button type="button" className="remove-product" onClick={() => removeItem(item.slug)} aria-label={`Remove ${product.name}`}><Trash2 aria-hidden="true" /></button></div>)}</div> : <p className="empty-basket">No products selected yet. Add products from the list below.</p>}{available.length > 0 && <div className="inquiry-add-list"><h3>Add products</h3>{available.map((product) => <button type="button" key={product.slug} onClick={() => saveItems([...items, { slug: product.slug, quantity: 1, unit: product.supportedUnits[0], packaging: product.packaging?.[0] ?? PACKAGING_OPTIONS[0] }])}><span>{product.name}<small>{product.category}</small></span><Plus aria-hidden="true" /></button>)}</div>}{productError && <p className="field-error" role="alert">{productError}</p>}<button type="button" className="button button-rust" disabled={items.length === 0} onClick={() => { if (validateProducts()) setStep(1) }}>Continue to buyer details <ArrowRight /></button></>}
       {step === 1 && <><h2 id="inquiry-heading" tabIndex={-1}>Buyer details</h2><p className="inquiry-step-copy">Fields marked * are required. Details remain in this page session and are cleared when you leave.</p><div className="buyer-fields">{(['name', 'company', 'email', 'phone', 'businessType', 'destination', 'shippingPreferences', 'additionalRequirements'] as BuyerField[]).map(field)}</div><div className="wizard-actions"><button type="button" className="button button-outline" onClick={() => setStep(0)}><ArrowLeft /> Back</button><button type="button" className="button button-rust" onClick={continueToReview}>Review inquiry <ArrowRight /></button></div></>}
-      {step === 2 && <><h2 id="inquiry-heading" tabIndex={-1}>Review your inquiry</h2><div className="review-section"><h3>Products</h3>{selected.map(({ item, product }) => <p key={item.slug}><b>{product.name}</b> · {item.quantity} {item.unit} · {item.packaging}</p>)}</div><div className="review-section"><h3>Buyer details</h3><p>{buyer.name}{buyer.company && ` · ${buyer.company}`}<br />{buyer.email} · {buyer.phone}<br />{buyer.businessType} · {buyer.destination}</p>{buyer.shippingPreferences && <p><b>Shipping preferences:</b> {buyer.shippingPreferences}</p>}{buyer.additionalRequirements && <p><b>Additional requirements:</b> {buyer.additionalRequirements}</p>}</div><p className="form-notice">Review only: the RFQ is not transmitted or saved to MEBAA. A secure submission service is not connected.</p><BriefActions kind="rfq" getDraft={()=>validateProducts()?{version:1,kind:'rfq',items:readInquiryBasket(),buyer}:null}/><div className="wizard-actions"><button type="button" className="button button-outline" onClick={() => setStep(1)}><ArrowLeft /> Edit details</button><button type="button" className="button button-rust" onClick={() => setStep(0)}><Check /> Return to basket</button></div></>}
+      {step === 2 && <><h2 id="inquiry-heading" tabIndex={-1}>Review your inquiry</h2><div className="review-section"><h3>Products</h3>{selected.map(({ item, product }) => <p key={item.slug}><b>{product.name}</b> · {item.quantity} {item.unit} · {item.packaging}</p>)}</div><div className="review-section"><h3>Buyer details</h3><p>{buyer.name}{buyer.company && ` · ${buyer.company}`}<br />{buyer.email} · {buyer.phone}<br />{buyer.businessType} · {buyer.destination}</p>{buyer.shippingPreferences && <p><b>Shipping preferences:</b> {buyer.shippingPreferences}</p>}{buyer.additionalRequirements && <p><b>Additional requirements:</b> {buyer.additionalRequirements}</p>}</div><p className="form-notice">Review only: the RFQ is not transmitted or saved to MEBAA. A secure submission service is not connected.</p><BriefActions kind="rfq" getDraft={()=>validateProducts()?{version:1,kind:'rfq',items:readInquiryBasket(publishedProducts),buyer}:null}/><div className="wizard-actions"><button type="button" className="button button-outline" onClick={() => setStep(1)}><ArrowLeft /> Edit details</button><button type="button" className="button button-rust" onClick={() => setStep(0)}><Check /> Return to basket</button></div></>}
     </section>
   </main>
 }
