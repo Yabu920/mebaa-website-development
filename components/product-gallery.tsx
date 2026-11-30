@@ -7,7 +7,7 @@ import type { Product } from '@/lib/content'
 import { isApprovedMedia } from '@/lib/media'
 import { focusTrapTarget, galleryImageCount, galleryKeyboardAction, nextGalleryIndex } from '@/lib/gallery'
 
-export function ProductGallery({ color, number, name, images = [] }: { color: string; number: number; name: string; images?: Product['images'] }) {
+export function ProductGallery({ color, number, name, images = [], video }: { color: string; number: number; name: string; images?: Product['images']; video?: Product['video'] }) {
   const [selected, setSelected] = useState(0)
   const [zoomed, setZoomed] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -47,6 +47,7 @@ export function ProductGallery({ color, number, name, images = [] }: { color: st
       {approvedImages.map((image, view) => <button type="button" className={view === currentView ? 'thumbnail-selected' : ''} key={`${image.src}-${view}`} onClick={() => setSelected(view)} aria-label={`Show ${name} image ${view + 1}: ${image.alt}`} aria-pressed={selected === view}>{visual(view, 'thumbnail')}</button>)}
     </div>}
     {!approvedImages.length && <p className="asset-note">Approved product photography has not been supplied yet.</p>}
+    {video && <section className="product-video"><h2>Product video</h2><video controls preload="metadata" playsInline aria-label={video.title}><source src={video.src} type={video.mime}/></video><p>{video.title}</p></section>}
     {zoomed && <div className="gallery-lightbox" role="dialog" aria-modal="true" aria-label={`${name} image viewer`} onMouseDown={(event) => { if (event.target === event.currentTarget) setZoomed(false) }}><button ref={closeRef} type="button" onClick={() => setZoomed(false)} aria-label="Close image viewer"><X aria-hidden="true" /></button>{imageCount > 1 && <button type="button" className="gallery-previous" onClick={() => move(-1)} aria-label="Previous image"><ChevronLeft aria-hidden="true" /></button>}<div className="gallery-lightbox-image">{visual(currentView, 'main')}</div>{imageCount > 1 && <button type="button" className="gallery-next" onClick={() => move(1)} aria-label="Next image"><ChevronRight aria-hidden="true" /></button>}</div>}
   </div>
 }

@@ -15,6 +15,7 @@ export type Product = {
   specifications?: Array<{ label: string; value: string; verified?: boolean }>
   packaging?: string[]
   images?: ProductImage[]
+  video?: {src:string;title:string;mime:string}
   model3d?: { src: string; format: 'glb' | 'gltf'; poster?: MediaAsset }
   faqs?: Array<{ question: string; answer: string }>
   documents?: Array<{ label: string; href?: string; status: 'available' | 'request' }>

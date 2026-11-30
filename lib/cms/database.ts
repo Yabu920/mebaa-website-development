@@ -3,6 +3,7 @@ import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { migrateCatalog } from './catalog-db.ts'
+import { migrateMedia } from './media-db.ts'
 import { products } from '../content.ts'
 
 export const SESSION_SECONDS = 8 * 60 * 60
@@ -17,7 +18,7 @@ export const validAdminEmail = (email: string) => email.length <= 254 && /^[^\s@
 
 export function migrate(db: DatabaseSync) {
   const version = Number(db.prepare('PRAGMA user_version').get()?.user_version)
-  if (version === 1 || version === 2) return
+  if (version === 1 || version === 2 || version === 3) return
   if (version !== 0) throw new Error('Unsupported CMS schema version')
   db.exec(`BEGIN IMMEDIATE;
     CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('owner','editor')), active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)));
@@ -36,14 +37,14 @@ export function openDatabase(path: string, initialize = false) {
   try {
     db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL;')
     if (initialize) migrate(db)
-    else if (![1,2].includes(Number(db.prepare('PRAGMA user_version').get()?.user_version))) throw new Error('CMS schema mismatch')
+    else if (![1,2,3].includes(Number(db.prepare('PRAGMA user_version').get()?.user_version))) throw new Error('CMS schema mismatch')
     return db
   } catch (error) { db.close(); throw error }
 }
 export function openLocalCms() {
   if (!localCmsEnabled()) throw new Error('Local CMS is disabled')
   const db = openDatabase(databasePath())
-  try { migrateCatalog(db, products); return db } catch (error) { db.close(); throw error }
+  try { migrateCatalog(db, products); migrateMedia(db); return db } catch (error) { db.close(); throw error }
 }
 export function initializeLocalDatabase() {
   mkdirSync(join(process.cwd(), '.mebaa-data'), { recursive: true, mode: 0o700 })

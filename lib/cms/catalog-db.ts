@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { AdminUser, ProductDraft } from './database.ts'
 import type { Product } from '../content.ts'
+import { asProductImage, copyPublishedMedia, mediaPath, productMedia } from './media-db.ts'
 
 export const MANAGED_CATEGORIES = ['Spice blends','Flours & pulses','Herbs','Spices'] as const
 export type ManagedDraft = ProductDraft & { archived: number; published_revision: number|null }
@@ -28,10 +29,10 @@ function allowed(db:DatabaseSync,actor:AdminUser,ownerOnly=false) {
 // Upgrade existing development DB in place; never publish existing edited drafts implicitly.
 export function migrateCatalog(db:DatabaseSync, baseline:readonly Product[]) {
   const version=Number(db.prepare('PRAGMA user_version').get()?.user_version)
-  if(version===2)return
+  if(version===2||version===3)return
   transaction(db,()=>{
     const current=Number(db.prepare('PRAGMA user_version').get()?.user_version)
-    if(current===2)return
+    if(current===2||current===3)return
     if(current!==1)throw new Error('Expected CMS schema v1')
     db.exec(`ALTER TABLE product_drafts ADD COLUMN archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0,1));
       CREATE TABLE published_products (
@@ -56,7 +57,12 @@ export function listManagedProducts(db:DatabaseSync):ManagedDraft[]{
 export function readPublishedCatalog(db:DatabaseSync,baseline:readonly Product[]):Product[]{
   const snapshots=db.prepare('SELECT p.slug,p.name,p.category,p.descriptor,p.note,p.revision FROM published_products p JOIN product_drafts d ON d.slug=p.slug WHERE d.archived=0 ORDER BY p.rowid').all() as unknown as Snapshot[]
   const original=new Map(baseline.map(p=>[p.slug,p]))
-  return snapshots.map(p=>({...original.get(p.slug) ?? {color:'#677c34',supportedUnits:['kg','lb','metric ton'] as Product['supportedUnits']},slug:p.slug,name:p.name,category:p.category,descriptor:p.descriptor,note:p.note,status:'published'}))
+  return snapshots.map(p=>{
+    const base=original.get(p.slug)
+    const media=productMedia(db,p.slug,true)
+    const image=media.find(m=>m.kind==='image'),video=media.find(m=>m.kind==='video')
+    return {...(base ?? {color:'#677c34',supportedUnits:['kg','lb','metric ton'] as Product['supportedUnits']}),slug:p.slug,name:p.name,category:p.category,descriptor:p.descriptor,note:p.note,status:'published',images:image?[asProductImage(image)]:base?.images,video:video?{src:mediaPath(video),title:video.label,mime:video.mime}:undefined}
+  })
 }
 
 export function createProductDraft(db:DatabaseSync,actor:AdminUser,input:DraftFields & {slug:string}):boolean {
@@ -90,6 +96,7 @@ export function changePublication(db:DatabaseSync,actor:AdminUser,slug:string,re
     if(action==='publish'){
       if(row.archived||!normalize(row))return false
       db.prepare('INSERT INTO published_products(slug,name,category,descriptor,note,revision,published_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(slug) DO UPDATE SET name=excluded.name,category=excluded.category,descriptor=excluded.descriptor,note=excluded.note,revision=excluded.revision,published_at=excluded.published_at').run(slug,row.name,row.category,row.descriptor,row.note,row.revision,now)
+      copyPublishedMedia(db,slug)
     }else if(action==='unpublish'){
       if(row.archived||Number(db.prepare('DELETE FROM published_products WHERE slug=?').run(slug).changes)!==1)return false
     }else if(action==='archive'){
