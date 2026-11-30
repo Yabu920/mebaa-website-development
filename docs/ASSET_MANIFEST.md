@@ -30,3 +30,6 @@ Original URLs, alt, focal point and unverified credit are recorded in lib/media.
 
 ## Approval record template
 For each asset record: unique ID, slot/product/role, original source URL or owner-supplied file, rights holder, license text/link and permission evidence, commercial use/derivatives/attribution terms, credit, real-photo verification, approved-by/date, status, stored path/host, width/height, alt, focal point, fallback, crop guidance and file checksum. Do not commit private license evidence or credentials to a public repository; store securely and reference approved records. Only approved assets render. Verify actual file, dimensions, responsive crop, fallback and source rights before publication.
+
+## Sourcing update — 2026-11-30
+See [PHOTO_SOURCING.md](PHOTO_SOURCING.md) for source-page license research, pending editorial candidates and the original-photo shot list. No image has been activated or approved in this step.

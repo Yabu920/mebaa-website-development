@@ -44,3 +44,7 @@ The six original Codex documentation drafts appear in the owner's local workspac
 - Owner selected white page background and forest-green footer (#285437). Footer now sits outside the constrained site-frame, with responsive side gutters, rounded corners, larger readable headings/links and responsive columns. Existing cream components and approved typography are preserved.
 - Social profile links render as labeled external-link pills under the brand when owner-confirmed HTTPS URLs are configured in companyProfile.social. No official URLs were supplied, so the list remains empty and no placeholder or fake links render.
 - Source changes reviewed; full application typecheck/build and browser QA still require local execution. No deployment.
+
+## Photography sourcing — 2026-11-30
+- Reviewed the current media configuration and documented five open-license candidate source pages, recommended uses, limitations, and the priority original-photo capture list in docs/PHOTO_SOURCING.md.
+- All candidates remain pending owner approval; no actual files downloaded, no logo confirmed, no runtime changes or deployment. The first batch requires original branding, hero and eight primary product photographs. Existing placeholders remain. No application tests run because this is documentation-only.
