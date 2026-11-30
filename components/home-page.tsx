@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, Globe2 } from 'lucide-react'
 import { ArrowLink, FeatureStrip, PhotoPlaceholder, SectionEyebrow, TextileEdge } from '@/components/site'
 import { articles, publishedProducts } from '@/lib/content'
-import { heroIngredientAssets, mediaAssets, productPhotoAssets, getPrimaryProductImage, editorialAssets } from '@/lib/media'
+import { heroIngredientAssets, mediaAssets, heroEditorialPhoto, productPhotoAssets, getPrimaryProductImage, editorialAssets } from '@/lib/media'
 import { HeroMedia } from '@/components/hero-media'
 import { selectHeroPhotos, selectHeroMotion } from '@/lib/hero'
 import { JournalMedia } from '@/components/journal-media'
@@ -15,7 +15,7 @@ export function HomePage() {
   return <main>
     <section className="hero-shell hero-composed">
       <div className="hero-copy"><SectionEyebrow>ETHIOPIAN FOODS &amp; SPICES</SectionEyebrow><h1>The taste of<br />Ethiopia, <em>crafted</em><br /><em>for the world</em></h1><p>Explore Ethiopian processed foods and spices. Product details and export requirements are confirmed for each inquiry.</p><div className="hero-buttons"><ArrowLink href="/products">Explore Our Products</ArrowLink><Link href="/partnership" className="button button-outline">Partner With Us</Link></div><FeatureStrip /></div>
-      <HeroMedia asset={mediaAssets['hero-bowl']} photos={heroPhotos} motion={heroMotion} />
+      <HeroMedia asset={mediaAssets['hero-bowl']} editorialPhoto={heroEditorialPhoto} photos={heroPhotos} motion={heroMotion} />
       <TextileEdge />
     </section>
 

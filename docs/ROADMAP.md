@@ -31,3 +31,5 @@ End-to-end/browser, security, accessibility, performance, operational recovery a
 Every phase: scoped change, tests, honest results/blockers, commit/push to authorized branch, no automatic main merge. Keep v0 for optional major visual explorations only.
 
 Phase 3A/3B progress: interim hero photo composition and CSS-based falling accents implemented using existing approved assets; real bowl/transparent cutouts, actual 3D, globe, packaging visualization and full browser QA remain outstanding. See PROJECT_STATUS.md.
+
+Phase 3 update: public editorial slots mapped to reviewed open-license photos and credited; an original native WebGL hero scene is implemented, with photographic fallback. Actual browser QA and photorealism review, local caching of external photos, interactive globe and packaging remain release work.

@@ -103,6 +103,8 @@ function editorialPhoto(id: typeof editorialSources[number]['id'], fallback: Med
     focalPoint: { x: 50, y: 50 }, editorialCreditId: id, fallback,
   }
 }
+export const heroEditorialPhoto = editorialPhoto('spice-bowls', productPhotoAssets.berbere)
+
 export const editorialAssets: Record<EditorialAssetKey, MediaAsset | undefined> = {
   origins: editorialPhoto('farmland', productPhotoAssets.shiro),
   'origin-story': editorialPhoto('mitmita-preparation', productPhotoAssets.mitmita),
@@ -161,6 +163,9 @@ export function isApprovedMedia(value: unknown): value is MediaAsset {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const asset = value as Partial<MediaAsset>
   const focal = asset.focalPoint
+  if (asset.storageLocation === 'licensed-external' && !editorialSources.some((item) =>
+    item.id === asset.editorialCreditId && item.src === asset.src && item.source === asset.source &&
+    item.license === asset.license && item.author === asset.ownershipOrCredit)) return false
   return asset.approvalStatus === 'approved' &&
     nonEmptyString(asset.source) && nonEmptyString(asset.license) &&
     nonEmptyString(asset.ownershipOrCredit) && nonEmptyString(asset.alt) &&

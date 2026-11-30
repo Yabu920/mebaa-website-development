@@ -38,3 +38,6 @@ Compare actual desktop/mobile screenshots against approved references after real
 
 ### Interim hero implementation — Phase 3A/3B
 Until the approved full platter photograph is available, display separate circular editorial photos of Shiro, Berbere and Mitmita, with clearly named product links. This is not a photograph of a shared platter. The new grid keeps copy and visual content in normal layout flow and stacks them on smaller screens. Gentle falling circular photo accents are a temporary 2D treatment, not isolated ingredients or 3D. Approved ingredient assets replace them automatically; a dedicated bowl asset takes priority over the photo collection. Reduced-motion preference hides decorative motion; the visitor can pause it, and it pauses when outside the viewport or when the tab is hidden. No new business claims.
+
+### Native 3D hero update
+Original procedural WebGL wooden platter and spice bowl illustration with falling chickpeas, chili and leaves is the primary visual if a dedicated approved bowl photo is absent. It is an illustration, not a product photograph. Preserve static reduced-motion mode and licensed editorial photo fallback with visible credit; keep the original typography, light canvas, and forest green footer. Visual polish must be checked in a browser.

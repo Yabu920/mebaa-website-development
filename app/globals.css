@@ -760,3 +760,24 @@
 .photo-credits-list article { background: var(--paper); border: 1px solid #e2d4c1; border-radius: 14px; padding: 20px; overflow-wrap: anywhere; }
 .photo-credits-list h2 { font-size: 17px; }
 .photo-credits-list a { color: var(--olive); text-decoration: underline; }
+
+/* Original WebGL ingredient artwork with real-photo fallback. */
+.hero-scene-layer { position: absolute; inset: 0 0 48px; pointer-events: none; opacity: 0; z-index: 2; }
+.hero-visual-scene .hero-scene-layer { opacity: 1; }
+.hero-scene-canvas { display: block; width: 100%; height: 100%; }
+.hero-visual-scene::before { content: ''; position: absolute; left: 10%; right: 10%; bottom: 11%; height: 18%; background: radial-gradient(ellipse, #7b503a35, transparent 70%); filter: blur(8px); }
+.hero-scene-label { position: absolute; z-index: 3; top: 4%; left: 4%; color: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.hero-scene-products { position: absolute; z-index: 4; left: 0; bottom: 0; max-width: 70%; display: flex; gap: 5px; flex-wrap: wrap; }
+.hero-scene-products a { background: var(--paper); border: 1px solid #e2d4c1; color: var(--olive); border-radius: 999px; padding: 8px 11px; font-size: 12px; font-weight: 800; }
+.hero-editorial-photo { position: absolute; inset: 4% 0 48px; border-radius: 30px; overflow: hidden; box-shadow: 0 14px 35px #462b1626; }
+.hero-editorial-credit { position: absolute; bottom: 0; left: 0; right: 0; padding: 8px 12px; background: #fffaf2ef; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.hero-editorial-credit a { text-decoration: underline; }
+@media(max-width: 480px) {
+  .hero-scene-layer { bottom: 90px; }
+  .hero-scene-products { max-width: 100%; bottom: 45px; }
+  .hero-scene-products a { padding: 5px 9px; }
+  .hero-scene-label { font-size: 9px; }
+  .hero-editorial-photo { border-radius: 18px; }
+}
+
+.markets-art.markets-photo-only .global-markets-photo .media-credit { font-size: 10px; letter-spacing: 0; }
